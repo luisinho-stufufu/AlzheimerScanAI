@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1230" viewBox="0 0 1600 1230" role="img" aria-labelledby="title desc">
+  <title id="title">Exploratory Results Across Controlled Experiments</title>
+  <desc id="desc">Comparison of peak mean-fold ROC-AUC values for preprocessing, augmentation, architecture, dropout, scheduler, resolution and three W&amp;B trials. All are Train-only grouped cross-validation exploratory results.</desc>
+  <defs>
+    <style>
+      .title { font: 700 34px Arial, sans-serif; fill: #172b4d; }
+      .subtitle { font: 16px Arial, sans-serif; fill: #526276; }
+      .paneltitle { font: 700 18px Arial, sans-serif; fill: #172b4d; }
+      .label { font: 14px Arial, sans-serif; fill: #34445a; }
+      .value { font: 700 14px Arial, sans-serif; fill: #172b4d; }
+      .foot { font: 14px Arial, sans-serif; fill: #ffffff; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; rx: 16; }
+      .grid { stroke: #e6ebf1; stroke-width: 1; }
+    </style>
+  </defs>
+  <rect width="1600" height="1230" fill="#f5f8fc"/>
+  <text class="title" x="55" y="58">Exploratory Results Across Controlled Experiments</text>
+  <text class="subtitle" x="55" y="88">Peak mean-fold ROC-AUC from Train-only, subject-grouped cross-validation · higher is better · comparisons are exploratory, not final performance</text>
+
+  <!-- Panel 1 -->
+  <rect class="card" x="55" y="125" width="725" height="275"/>
+  <text class="paneltitle" x="82" y="160">A · Preprocessing (seed 42, 12 epochs)</text>
+  <text class="label" x="82" y="206">Masked baseline</text>
+  <rect x="275" y="188" width="109" height="25" rx="5" fill="#8a9aaa"/>
+  <text class="value" x="393" y="206">0.5766</text>
+  <text class="label" x="82" y="250">zscore_clip</text>
+  <rect x="275" y="232" width="303" height="25" rx="5" fill="#277da1"/>
+  <text class="value" x="587" y="250">0.7548</text>
+  <text class="subtitle" x="82" y="300">Same ResNet18, folds, seed and training protocol.</text>
+  <text class="subtitle" x="82" y="326">Train-fitted P1/P99 clipping and masked z-score.</text>
+  <text class="subtitle" x="82" y="366">Decision: carry zscore_clip forward.</text>
+
+  <!-- Panel 2 -->
+  <rect class="card" x="820" y="125" width="725" height="275"/>
+  <text class="paneltitle" x="847" y="160">B · Light 3D augmentation (paired seeds)</text>
+  <text class="label" x="847" y="203">Seed 42 · none</text>
+  <rect x="1040" y="187" width="253" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="1302" y="203">0.7291</text>
+  <text class="label" x="847" y="232">Seed 42 · light</text>
+  <rect x="1040" y="216" width="293" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="1342" y="232">0.7679</text>
+  <text class="label" x="847" y="270">Seed 43 · none</text>
+  <rect x="1040" y="254" width="240" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="1289" y="270">0.7161</text>
+  <text class="label" x="847" y="299">Seed 43 · light</text>
+  <rect x="1040" y="283" width="302" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="1351" y="299">0.7766</text>
+  <text class="subtitle" x="847" y="350">Promising signal in two paired initializations; not independent data.</text>
+  <text class="subtitle" x="847" y="375">Transformations applied only to fold-Train; validation unchanged.</text>
+
+  <!-- Panel 3 -->
+  <rect class="card" x="55" y="425" width="725" height="275"/>
+  <text class="paneltitle" x="82" y="460">C · Architecture (matched settings, two seeds)</text>
+  <text class="label" x="82" y="505">ResNet18 · seed 42</text>
+  <rect x="275" y="489" width="321" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="605" y="505">0.7720</text>
+  <text class="label" x="82" y="534">DenseNet121 · seed 42</text>
+  <rect x="275" y="518" width="147" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="431" y="534">0.6268</text>
+  <text class="label" x="82" y="572">ResNet18 · seed 43</text>
+  <rect x="275" y="556" width="326" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="610" y="572">0.7766</text>
+  <text class="label" x="82" y="601">DenseNet121 · seed 43</text>
+  <rect x="275" y="585" width="82" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="366" y="601">0.5643</text>
+  <text class="subtitle" x="82" y="650">ResNet18 led in this fixed setup; this does not prove universal superiority.</text>
+  <text class="subtitle" x="82" y="675">Both architectures remain implemented.</text>
+
+  <!-- Panel 4 -->
+  <rect class="card" x="820" y="425" width="725" height="275"/>
+  <text class="paneltitle" x="847" y="460">D · Dropout probe (same folds; limited seeds)</text>
+  <text class="label" x="847" y="505">Dropout 0.2 · seed 42</text>
+  <rect x="1065" y="489" width="280" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="1354" y="505">0.7679</text>
+  <text class="label" x="847" y="534">Dropout 0.3 · seed 42</text>
+  <rect x="1065" y="518" width="305" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="1379" y="534">0.7798</text>
+  <text class="label" x="847" y="572">Dropout 0.2 · seed 43</text>
+  <rect x="1065" y="556" width="298" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="1372" y="572">0.7766</text>
+  <text class="label" x="847" y="601">Dropout 0.3 · seed 43</text>
+  <rect x="1065" y="585" width="284" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="1358" y="601">0.7700</text>
+  <text class="subtitle" x="847" y="650">0.7798 is the highest observed peak, but dropout 0.3 did not win both seeds.</text>
+  <text class="subtitle" x="847" y="675">Keep 0.2 as the simpler reference pending replication.</text>
+
+  <!-- Panel 5 -->
+  <rect class="card" x="55" y="725" width="725" height="275"/>
+  <text class="paneltitle" x="82" y="760">E · Scheduler and resolution probes</text>
+  <text class="label" x="82" y="805">20 ep · no scheduler</text>
+  <rect x="275" y="789" width="328" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="612" y="805">0.7791</text>
+  <text class="label" x="82" y="834">20 ep · cosine</text>
+  <rect x="275" y="818" width="303" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="587" y="834">0.7665</text>
+  <text class="label" x="82" y="872">64³ FP32 · peak in first 12 ep</text>
+  <rect x="275" y="856" width="285" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="569" y="872">0.7540</text>
+  <text class="label" x="82" y="901">96³ mixed precision · 12 ep</text>
+  <rect x="275" y="885" width="255" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="539" y="901">0.7224</text>
+  <text class="subtitle" x="82" y="950">One seed; resolution comparison also changes numeric precision.</text>
+  <text class="subtitle" x="82" y="975">Neither test supports making these changes defaults.</text>
+
+  <!-- Panel 6 -->
+  <rect class="card" x="820" y="725" width="725" height="275"/>
+  <text class="paneltitle" x="847" y="760">F · W&amp;B Bayesian screen (3 of 24 trials)</text>
+  <text class="label" x="847" y="805">Trial 1</text>
+  <rect x="1000" y="789" width="253" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="1262" y="805">0.7428</text>
+  <text class="label" x="847" y="834">Trial 2</text>
+  <rect x="1000" y="818" width="236" height="21" rx="4" fill="#8a9aaa"/>
+  <text class="value" x="1245" y="834">0.7282</text>
+  <text class="label" x="847" y="863">Trial 3</text>
+  <rect x="1000" y="847" width="280" height="21" rx="4" fill="#277da1"/>
+  <text class="value" x="1289" y="863">0.7685</text>
+  <text class="label" x="847" y="892">20-epoch reference</text>
+  <rect x="1000" y="876" width="289" height="21" rx="4" fill="#d1495b"/>
+  <text class="value" x="1298" y="892">0.7791</text>
+  <text class="subtitle" x="847" y="942">No W&amp;B trial exceeded the reference or reached 0.80.</text>
+  <text class="subtitle" x="847" y="967">21 trials remain; the sweep has not been resumed.</text>
+
+  <rect x="55" y="1030" width="1490" height="145" rx="16" fill="#172b4d"/>
+  <text x="85" y="1070" style="font:700 18px Arial,sans-serif;fill:#ffffff">How to present these values</text>
+  <text class="foot" x="85" y="1105">All values are peak mean-fold ROC-AUC selected across epochs on Train-only grouped CV. Reusing the same small cohort and selecting peaks makes them optimistic.</text>
+  <text class="foot" x="85" y="1135">They are comparative development results, not official Validation/Test metrics, confidence intervals, clinical performance, or proof of Alzheimer diagnosis.</text>
+  <text class="foot" x="85" y="1163">The highest single observed peak is 0.7798 (dropout 0.3, seed 42); the retained simple reference is 0.7791 (20 epochs, no scheduler, seed 42).</text>
+</svg>

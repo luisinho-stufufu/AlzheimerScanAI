@@ -5,3 +5,7 @@ torch
 matplotlib
 openpyxl
 nibabel
+monai
+scikit-image
+scikit-learn
+wandb

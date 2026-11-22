@@ -17,3 +17,9 @@ Escribe en inglés todo texto visible en gráficos y outputs destinados a
 presentación (títulos, ejes, leyendas, anotaciones y nombres de artefactos).
 La documentación y las conversaciones del proyecto pueden mantenerse en
 español.
+
+Mantén `docs/PROJECT_STATUS.md` como punto compartido de continuidad: al
+terminar cada tarea, actualiza lo completado, las decisiones vigentes y los
+siguientes pasos pendientes, además de registrar cambios relevantes en
+`docs/changes/README.md`. No afirmes métricas experimentales que no se hayan
+obtenido ejecutando el experimento.

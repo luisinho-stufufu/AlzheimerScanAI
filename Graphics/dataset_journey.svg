@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">From OASIS-1 Records to the Modeling Cohort</title>
+  <desc id="desc">Subject-level flow from 416 OASIS-1 baseline subjects to 226 subjects with known binary CDR label and locally available processed T1 MRI, then split into train, validation, and test.</desc>
+  <defs>
+    <style>
+      .title { font: 700 36px Arial, sans-serif; fill: #172b4d; }
+      .sub { font: 19px Arial, sans-serif; fill: #526276; }
+      .head { font: 700 20px Arial, sans-serif; fill: #172b4d; }
+      .body { font: 17px Arial, sans-serif; fill: #34445a; }
+      .num { font: 700 33px Arial, sans-serif; fill: #172b4d; }
+      .small { font: 15px Arial, sans-serif; fill: #526276; }
+      .card { stroke-width: 2; rx: 18; }
+      .arrow { stroke: #8493a5; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L0,8 L10,4 z" fill="#8493a5"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#f5f8fc"/>
+  <text class="title" x="70" y="66">From OASIS-1 Records to the Modeling Cohort</text>
+  <text class="sub" x="70" y="102">Baseline MR1 · unit of analysis is the subject · missing CDR is not a healthy-control label</text>
+
+  <rect class="card" x="70" y="165" width="300" height="205" fill="#eaf2ff" stroke="#8db2eb"/>
+  <text class="head" x="100" y="207">OASIS-1 baseline</text>
+  <text class="num" x="100" y="260">416</text>
+  <text class="body" x="100" y="296">unique subjects (MR1)</text>
+  <text class="small" x="100" y="335">Source clinical table and imaging files</text>
+
+  <path class="arrow" d="M370 265 L445 265"/>
+  <rect class="card" x="460" y="165" width="390" height="205" fill="#fff5e8" stroke="#efb35f"/>
+  <text class="head" x="490" y="207">Recorded clinical label</text>
+  <text class="num" x="490" y="260">235</text>
+  <text class="body" x="490" y="296">known CDR · 181 missing</text>
+  <text class="small" x="490" y="335">CDR 0: 135 · CDR &gt; 0: 100</text>
+
+  <path class="arrow" d="M850 265 L925 265"/>
+  <rect class="card" x="940" y="165" width="590" height="205" fill="#e5f5ed" stroke="#5bb98a"/>
+  <text class="head" x="970" y="207">Eligible modeling cohort</text>
+  <text class="num" x="970" y="260">226</text>
+  <text class="body" x="970" y="296">known binary CDR + local processed T1</text>
+  <text class="small" x="970" y="335">133 CDR 0 · 93 CDR &gt; 0 · 9 known-label subjects lacked local T1</text>
+
+  <rect x="70" y="405" width="1460" height="54" rx="14" fill="#fff0ef" stroke="#e5a3a0"/>
+  <text x="100" y="439" style="font:700 17px Arial,sans-serif;fill:#9b3430">Exclusion rule:</text>
+  <text x="235" y="439" style="font:16px Arial,sans-serif;fill:#593f3d">181 missing CDR labels remain unknown; 9 with known CDR but no local processed T1 are not in the model cohort.</text>
+
+  <text class="head" x="70" y="520">Subject-level stratified split (seed 42; target ratio 70 / 15 / 15)</text>
+
+  <rect class="card" x="70" y="555" width="650" height="235" fill="#eaf2ff" stroke="#8db2eb"/>
+  <text class="head" x="105" y="600">Training · n = 158 (70%)</text>
+  <rect x="105" y="635" width="381" height="44" rx="8" fill="#277da1"/>
+  <rect x="486" y="635" width="234" height="44" rx="8" fill="#f9844a"/>
+  <text x="295" y="664" text-anchor="middle" style="font:700 17px Arial,sans-serif;fill:#ffffff">CDR 0 · 93</text>
+  <text x="603" y="664" text-anchor="middle" style="font:700 17px Arial,sans-serif;fill:#ffffff">CDR &gt; 0 · 65</text>
+  <text class="small" x="105" y="724">Used for grouped 3-fold cross-validation and model fitting.</text>
+  <text class="small" x="105" y="751">Within Train, folds keep each participant in one side only.</text>
+
+  <rect class="card" x="770" y="555" width="360" height="235" fill="#f2f7ff" stroke="#a9bfdf"/>
+  <text class="head" x="800" y="600">Validation · n = 34 (15%)</text>
+  <rect x="800" y="635" width="176" height="44" rx="8" fill="#277da1"/>
+  <rect x="976" y="635" width="124" height="44" rx="8" fill="#f9844a"/>
+  <text x="888" y="664" text-anchor="middle" style="font:700 16px Arial,sans-serif;fill:#ffffff">CDR 0 · 20</text>
+  <text x="1038" y="664" text-anchor="middle" style="font:700 16px Arial,sans-serif;fill:#ffffff">CDR &gt; 0 · 14</text>
+  <text class="small" x="800" y="724">Reserved for final checkpoint and</text>
+  <text class="small" x="800" y="751">threshold selection after CV.</text>
+
+  <rect class="card" x="1180" y="555" width="350" height="235" fill="#f4f6f9" stroke="#b8c2ce"/>
+  <text class="head" x="1210" y="600">Test · n = 34 (15%)</text>
+  <rect x="1210" y="635" width="171" height="44" rx="8" fill="#277da1"/>
+  <rect x="1381" y="635" width="119" height="44" rx="8" fill="#f9844a"/>
+  <text x="1295" y="664" text-anchor="middle" style="font:700 16px Arial,sans-serif;fill:#ffffff">CDR 0 · 20</text>
+  <text x="1440" y="664" text-anchor="middle" style="font:700 16px Arial,sans-serif;fill:#ffffff">CDR &gt; 0 · 14</text>
+  <text class="small" x="1210" y="724">Held out until all model and</text>
+  <text class="small" x="1210" y="751">threshold choices are frozen.</text>
+
+  <rect x="70" y="820" width="1460" height="42" rx="12" fill="#172b4d"/>
+  <text x="100" y="848" style="font:16px Arial,sans-serif;fill:#ffffff">No participant overlaps across Train / Validation / Test. The cohort is small; performance uncertainty and external validity remain open questions.</text>
+</svg>

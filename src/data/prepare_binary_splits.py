@@ -110,16 +110,25 @@ def index_t1_volumes(image_root: Path) -> dict[str, Path]:
 def stratified_assignments(
     records: list[dict[str, Any]], seed: int
 ) -> dict[str, str]:
-    by_label: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    by_label: dict[int, dict[str, list[dict[str, Any]]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    subject_labels: dict[str, int] = {}
     for record in records:
-        by_label[record["binary_label"]].append(record)
+        participant_id = record["participant_id"]
+        label = record["binary_label"]
+        previous_label = subject_labels.setdefault(participant_id, label)
+        if previous_label != label:
+            raise ValueError(f"Subject {participant_id} has inconsistent binary labels.")
+        by_label[record["binary_label"]][record["participant_id"]].append(record)
 
     assignments: dict[str, str] = {}
-    for label, members in sorted(by_label.items()):
-        random.Random(seed + label).shuffle(members)
-        exact_counts = [len(members) * fraction for _, fraction in SPLIT_FRACTIONS]
+    for label, subjects in sorted(by_label.items()):
+        subject_ids = list(subjects)
+        random.Random(seed + label).shuffle(subject_ids)
+        exact_counts = [len(subject_ids) * fraction for _, fraction in SPLIT_FRACTIONS]
         counts = [int(count) for count in exact_counts]
-        remainder = len(members) - sum(counts)
+        remainder = len(subject_ids) - sum(counts)
         ranked_splits = sorted(
             range(len(counts)),
             key=lambda index: (exact_counts[index] - counts[index], -index),
@@ -130,8 +139,8 @@ def stratified_assignments(
 
         start = 0
         for (split, _), count in zip(SPLIT_FRACTIONS, counts):
-            for record in members[start : start + count]:
-                assignments[record["participant_id"]] = split
+            for participant_id in subject_ids[start : start + count]:
+                assignments[participant_id] = split
             start += count
     return assignments
 
@@ -178,7 +187,8 @@ def main() -> None:
         raise ValueError("No labeled subjects with an available processed T1 volume were found.")
 
     assignments = stratified_assignments(included, args.seed)
-    if len(assignments) != len(included):
+    eligible_subjects = {record["participant_id"] for record in included}
+    if set(assignments) != eligible_subjects:
         raise RuntimeError("Split assignment did not include every eligible subject.")
 
     output_dir = args.output_dir

@@ -104,3 +104,21 @@ sujetos etiquetados cuyo volumen no se encontró quedan registrados en
 `excluded.csv`. Antes de interpretar resultados, se debe revisar la calidad de
 los volúmenes FreeSurfer y confirmar que este procesamiento es apropiado para
 la tarea.
+
+## Verificación para entradas 3D
+
+En la auditoría reproducible del 2026-10-18 se revisaron los 226 sujetos de
+las tres particiones y sus `brainmask.mgz`. No se encontraron errores de
+lectura, desalineación entre T1 y máscara, ni enlaces organizados rotos. Los
+226 volúmenes tienen orientación original LIA; tras reorientar a RAS, todos
+tienen geometría `256 x 256 x 256` y voxeles de `1 mm` en cada eje. Por tanto,
+para la entrada 3D inicial no hace falta remuestrear ni recortar los
+volúmenes; el cargador conserva esa resolución y solo reorienta canónicamente.
+
+El informe detallado, con orientación original, cobertura de máscara e
+estadísticas de intensidad por sujeto, se genera localmente mediante
+`python -m src.data.audit_3d_dataset` en `outputs/data_qc/`. El notebook
+`notebooks/03_audit_3d_data.ipynb` permite inspeccionar un sujeto por clase y
+partición con los tres planos y el contorno de la máscara. La revisión visual
+de validación/test es solo para integridad: no debe utilizarse para escoger el
+preprocesamiento ni ajustar el modelo.

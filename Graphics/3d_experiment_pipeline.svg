@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" role="img" aria-labelledby="title desc">
+  <title id="title">Leakage-Safe 3D MRI Experiment Pipeline</title>
+  <desc id="desc">Presentation diagram of the OASIS-1 MRI audit, train-only preprocessing, grouped cross-validation, model selection, and held-out test evaluation.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#526174"/>
+    </marker>
+    <style>
+      .bg { fill: #f4f7fb; }
+      .title { font: 700 30px Arial, sans-serif; fill: #152238; }
+      .subtitle { font: 16px Arial, sans-serif; fill: #526174; }
+      .section { font: 700 17px Arial, sans-serif; fill: #152238; }
+      .body { font: 14px Arial, sans-serif; fill: #26364b; }
+      .small { font: 12px Arial, sans-serif; fill: #526174; }
+      .card { stroke-width: 1.5; rx: 16; }
+      .arrow { stroke: #526174; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .pill { rx: 12; }
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="780"/>
+  <text class="title" x="48" y="54">Leakage-Safe 3D MRI Experiment Pipeline</text>
+  <text class="subtitle" x="48" y="82">OASIS-1 processed T1 volumes · CDR 0 vs CDR &gt; 0 · Research prototype, not an autonomous diagnosis</text>
+
+  <rect class="card" x="48" y="118" width="1104" height="116" fill="#ffffff" stroke="#cbd5e1"/>
+  <text class="section" x="76" y="151">Data readiness audit</text>
+  <text class="body" x="76" y="180">226 subjects · 158 Train / 34 Validation / 34 Test · one subject belongs to one partition</text>
+  <text class="body" x="76" y="205">All audited volumes: 256 × 256 × 256 voxels · 1 mm isotropic · canonical RAS · aligned brain masks</text>
+  <rect class="pill" x="887" y="138" width="232" height="40" fill="#e4f5ed"/>
+  <text x="1003" y="164" text-anchor="middle" style="font:700 15px Arial,sans-serif;fill:#16734a">226 / 226 passed integrity checks</text>
+
+  <path class="arrow" d="M600 234 L600 270"/>
+  <rect class="card" x="48" y="276" width="338" height="192" fill="#eaf2ff" stroke="#8db2eb"/>
+  <text class="section" x="72" y="310">Train only · grouped 3-fold CV</text>
+  <text class="body" x="72" y="342">StratifiedGroupKFold by participant ID</text>
+  <text class="body" x="72" y="369">Per fold, fit clipping and intensity statistics</text>
+  <text class="body" x="72" y="396">Train-fold class weights; no future-fold data</text>
+  <text class="small" x="72" y="437">Sweep score: mean fold ROC-AUC / F1</text>
+
+  <rect class="card" x="431" y="276" width="338" height="192" fill="#fff5e8" stroke="#efb35f"/>
+  <text class="section" x="455" y="310">Preprocessing candidates</text>
+  <text class="body" x="455" y="342">A · FreeSurfer T1 baseline</text>
+  <text class="body" x="455" y="369">B · Train-fitted P1/P99 + masked z-score</text>
+  <text class="body" x="455" y="396">C · Train-fitted clipping + optional CLAHE</text>
+  <text class="small" x="455" y="437">Background remains zero · source MRI unchanged</text>
+
+  <rect class="card" x="814" y="276" width="338" height="192" fill="#f1ecff" stroke="#b09aeb"/>
+  <text class="section" x="838" y="310">3D model &amp; hyperparameter search</text>
+  <text class="body" x="838" y="342">MONAI ResNet18 or DenseNet121</text>
+  <text class="body" x="838" y="369">BCEWithLogitsLoss · Train-only pos_weight</text>
+  <text class="body" x="838" y="396">Adam / AdamW / SGD · dropout · learning rate</text>
+  <text class="small" x="838" y="437">Initial sweep: 64³ input · batch size 1–2 · 8 GB VRAM</text>
+
+  <path class="arrow" d="M386 372 L424 372"/>
+  <path class="arrow" d="M769 372 L807 372"/>
+  <path class="arrow" d="M983 468 L983 500"/>
+  <rect class="card" x="48" y="510" width="1104" height="62" fill="#ffffff" stroke="#cbd5e1"/>
+  <text class="section" x="72" y="537">Fixed official Validation set (n = 34)</text>
+  <text class="body" x="72" y="559">After grouped CV, select the final configuration and checkpoint here; never tune from Test.</text>
+
+  <path class="arrow" d="M600 572 L600 594"/>
+  <rect class="card" x="48" y="602" width="1104" height="62" fill="#e7f6f1" stroke="#76c7a3"/>
+  <text class="section" x="72" y="629">One final held-out Test evaluation (n = 34)</text>
+  <text class="body" x="72" y="651">TP / TN / FP / FN · Accuracy · Precision · Sensitivity · Specificity · F1-score · ROC-AUC</text>
+
+  <rect x="48" y="680" width="1104" height="76" rx="14" fill="#152238"/>
+  <text x="72" y="710" style="font:700 16px Arial,sans-serif;fill:#ffffff">Current status</text>
+  <text x="72" y="736" style="font:14px Arial,sans-serif;fill:#dbe6f4">Validation selected the checkpoint and threshold · Test evaluated once: ROC-AUC 0.750 · exploratory only</text>
+  <text x="1118" y="710" text-anchor="end" style="font:700 14px Arial,sans-serif;fill:#f9cc72">CDR labels describe impairment, not confirmed Alzheimer’s disease</text>
+</svg>

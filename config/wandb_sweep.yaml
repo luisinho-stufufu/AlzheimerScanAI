@@ -1,0 +1,45 @@
+program: src/models/cross_validation.py
+method: bayes
+metric:
+  name: cv_val_auc
+  goal: maximize
+early_terminate:
+  type: hyperband
+  min_iter: 4
+  max_iter: 12
+parameters:
+  learning_rate:
+    distribution: log_uniform_values
+    min: 0.00005
+    max: 0.0003
+  batch_size:
+    values: [1, 2]
+  optimizer:
+    values: [Adam, AdamW]
+  dropout:
+    values: [0.1, 0.2, 0.3]
+  weight_decay:
+    values: [0.001, 0.01, 0.03]
+command:
+  - ${env}
+  - .venv/bin/python
+  - -m
+  - src.models.cross_validation
+  - --wandb
+  - --preprocessing
+  - zscore_clip
+  - --model
+  - ResNet18
+  - --augmentation
+  - light
+  - --augmentation-seed
+  - "10042"
+  - --selection-metric
+  - val_auc
+  - --input-size
+  - "64"
+  - --folds
+  - "3"
+  - --epochs
+  - "12"
+  - ${args}

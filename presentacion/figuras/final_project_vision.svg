@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Explainable Research Prototype and LLM Roadmap</title>
+  <desc id="desc">The frozen model and a small two-example 3D Grad-CAM demo exist. A grounded language-model interface is future work and requires privacy and human-review safeguards.</desc>
+  <defs>
+    <style>
+      .title { font: 700 36px Arial, sans-serif; fill: #172b4d; }
+      .sub { font: 18px Arial, sans-serif; fill: #526276; }
+      .head { font: 700 19px Arial, sans-serif; fill: #172b4d; }
+      .body { font: 16px Arial, sans-serif; fill: #34445a; }
+      .small { font: 14px Arial, sans-serif; fill: #526276; }
+      .card { stroke-width: 2; rx: 18; }
+      .arrow { stroke: #8493a5; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L0,8 L10,4 z" fill="#8493a5"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#f5f8fc"/>
+  <text class="title" x="65" y="65">Explainable Research Prototype and LLM Roadmap</text>
+  <text class="sub" x="65" y="101">3D Grad-CAM demo exists · grounded LLM interface remains future work</text>
+
+  <rect class="card" x="65" y="195" width="275" height="235" fill="#eaf2ff" stroke="#8db2eb"/>
+  <text class="head" x="92" y="238">1 · MRI input</text>
+  <text class="body" x="92" y="278">Validated 3D T1 volume</text>
+  <text class="body" x="92" y="309">Local preprocessing</text>
+  <text class="body" x="92" y="340">Consent and privacy controls</text>
+  <text class="small" x="92" y="390">No raw scan sent to an LLM by default</text>
+
+  <path class="arrow" d="M340 310 L395 310"/>
+  <rect class="card" x="410" y="195" width="300" height="235" fill="#e5f5ed" stroke="#5bb98a"/>
+  <text class="head" x="437" y="238">2 · Frozen 3D model</text>
+  <text class="body" x="437" y="278">Binary score / probability</text>
+  <text class="body" x="437" y="309">CDR 0 vs CDR &gt; 0 task</text>
+  <text class="body" x="437" y="340">Uncertainty and model version</text>
+  <text class="small" x="437" y="390">Output is not an Alzheimer diagnosis</text>
+
+  <path class="arrow" d="M710 310 L765 310"/>
+  <rect class="card" x="780" y="195" width="300" height="235" fill="#fff5e8" stroke="#efb35f"/>
+  <text class="head" x="807" y="238">3 · 3D Grad-CAM demo</text>
+  <text class="body" x="807" y="278">Class-activation heatmap</text>
+  <text class="body" x="807" y="309">Overlay on anatomy in 3 planes</text>
+  <text class="body" x="807" y="340">Two Validation examples generated</text>
+  <text class="small" x="807" y="390">Saliency is not causal or pathology proof</text>
+
+  <path class="arrow" d="M1080 310 L1135 310"/>
+  <rect class="card" x="1150" y="195" width="385" height="235" fill="#f0eaff" stroke="#aa91e3"/>
+  <text class="head" x="1177" y="238">4 · Grounded LLM interface</text>
+  <text class="body" x="1177" y="278">Receives structured model output</text>
+  <text class="body" x="1177" y="309">Explains task, score and heatmap limits</text>
+  <text class="body" x="1177" y="340">Answers only from approved evidence</text>
+  <text class="small" x="1177" y="390">Does not diagnose or recommend treatment</text>
+
+  <path class="arrow" d="M1340 430 L1340 495"/>
+  <rect class="card" x="780" y="510" width="755" height="190" fill="#ffffff" stroke="#cbd5e1"/>
+  <text class="head" x="815" y="553">User-facing explanation (planned)</text>
+  <text class="body" x="815" y="590">“The model assigned this scan a score for the CDR 0 vs CDR &gt; 0 research task.”</text>
+  <text class="body" x="815" y="622">“The overlay marks regions that influenced this model output; it is not proof of disease.”</text>
+  <text class="body" x="815" y="654">“This result is uncertain and requires qualified human review.”</text>
+
+  <rect class="card" x="65" y="510" width="650" height="190" fill="#fff0ef" stroke="#e5a3a0"/>
+  <text class="head" x="100" y="553">Required safeguards</text>
+  <text class="body" x="100" y="590">Clinical expert review and clear research-only labeling</text>
+  <text class="body" x="100" y="622">Uncertainty, calibration and failure-mode testing</text>
+  <text class="body" x="100" y="654">Privacy, access control, audit logs and safe retention</text>
+
+  <rect x="65" y="765" width="1470" height="80" rx="16" fill="#172b4d"/>
+  <text x="95" y="800" style="font:700 17px Arial,sans-serif;fill:#ffffff">Important:</text>
+  <text x="190" y="800" style="font:16px Arial,sans-serif;fill:#e6edf7">Grad-CAM visualizes model sensitivity, not a verified affected brain region. The LLM must explain outputs, not invent findings.</text>
+  <text x="95" y="828" style="font:15px Arial,sans-serif;fill:#c8d6e8">CDR-based classification describes impairment labels in this dataset; it cannot independently confirm Alzheimer disease.</text>
+</svg>

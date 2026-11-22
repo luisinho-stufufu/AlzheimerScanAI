@@ -14,6 +14,7 @@ venv/
 /outputs/*
 !/outputs/.gitkeep
 /data/processed/
+/wandb/
 
 # Keep local configuration secrets out of Git
 .env

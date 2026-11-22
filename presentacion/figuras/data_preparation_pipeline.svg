@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">3D MRI Preparation and Leakage-Safe Training Pipeline</title>
+  <desc id="desc">T1 MRI and aligned mask are audited, masked, normalized using training-only statistics, resampled to 64 cubed, augmented only during training, and passed as full volumes into a 3D ResNet18.</desc>
+  <defs>
+    <style>
+      .title { font: 700 36px Arial, sans-serif; fill: #172b4d; }
+      .sub { font: 18px Arial, sans-serif; fill: #526276; }
+      .head { font: 700 18px Arial, sans-serif; fill: #172b4d; }
+      .body { font: 16px Arial, sans-serif; fill: #34445a; }
+      .small { font: 14px Arial, sans-serif; fill: #526276; }
+      .card { stroke-width: 2; rx: 16; }
+      .arrow { stroke: #8493a5; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L0,8 L10,4 z" fill="#8493a5"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#f5f8fc"/>
+  <text class="title" x="65" y="65">3D MRI Preparation and Leakage-Safe Training Pipeline</text>
+  <text class="sub" x="65" y="101">One complete T1 volume is the model input; axial, coronal and sagittal slices are visual QC views only.</text>
+
+  <rect class="card" x="65" y="155" width="340" height="180" fill="#eaf2ff" stroke="#8db2eb"/>
+  <text class="head" x="92" y="195">1 · Source and QC</text>
+  <text class="body" x="92" y="230">FreeSurfer T1.mgz + brain mask</text>
+  <text class="body" x="92" y="259">RAS · 256 × 256 × 256 · 1 mm</text>
+  <text class="body" x="92" y="288">Check file, geometry and alignment</text>
+  <text class="small" x="92" y="316">226/226 audited without read/alignment errors</text>
+
+  <path class="arrow" d="M405 245 L455 245"/>
+  <rect class="card" x="470" y="155" width="340" height="180" fill="#e5f5ed" stroke="#5bb98a"/>
+  <text class="head" x="497" y="195">2 · Brain-mask handling</text>
+  <text class="body" x="497" y="230">Keep voxels inside aligned mask</text>
+  <text class="body" x="497" y="259">Set all outside-mask values to zero</text>
+  <text class="body" x="497" y="288">Corrected baseline after QC finding</text>
+  <text class="small" x="497" y="316">Nonzero outside-mask values in 158/158 Train scans</text>
+
+  <path class="arrow" d="M810 245 L860 245"/>
+  <rect class="card" x="875" y="155" width="340" height="180" fill="#fff5e8" stroke="#efb35f"/>
+  <text class="head" x="902" y="195">3 · Train-fitted normalization</text>
+  <text class="body" x="902" y="230">Clip masked intensities at Train P1/P99</text>
+  <text class="body" x="902" y="259">Apply Train-fitted masked z-score</text>
+  <text class="body" x="902" y="288">Reuse parameters unchanged downstream</text>
+  <text class="small" x="902" y="316">CV: fit separately inside each fold's Train</text>
+
+  <path class="arrow" d="M1215 245 L1265 245"/>
+  <rect class="card" x="1280" y="155" width="255" height="180" fill="#f0eaff" stroke="#aa91e3"/>
+  <text class="head" x="1307" y="195">4 · Tensor input</text>
+  <text class="body" x="1307" y="230">Trilinear MRI resize</text>
+  <text class="body" x="1307" y="259">Nearest-neighbor mask</text>
+  <text class="body" x="1307" y="288">64 × 64 × 64 × 1</text>
+  <text class="small" x="1307" y="316">3D volume, not 2D slices</text>
+
+  <rect x="65" y="385" width="1470" height="57" rx="14" fill="#172b4d"/>
+  <text x="95" y="421" style="font:700 17px Arial,sans-serif;fill:#ffffff">Leakage guard:</text>
+  <text x="232" y="421" style="font:16px Arial,sans-serif;fill:#e6edf7">percentiles, mean, standard deviation and class weights are fitted only from the relevant training subjects.</text>
+
+  <rect class="card" x="65" y="490" width="470" height="230" fill="#eaf2ff" stroke="#8db2eb"/>
+  <text class="head" x="95" y="532">Training data only · 158 subjects</text>
+  <text class="body" x="95" y="570">3-fold StratifiedGroupKFold by participant ID</text>
+  <text class="body" x="95" y="602">Light augmentation applied on-the-fly to fold Train</text>
+  <text class="body" x="95" y="634">Rotation ±5° · scale 0.95–1.05 · translation ±0.04</text>
+  <text class="body" x="95" y="666">Intensity gain/bias + Gaussian noise</text>
+  <text class="small" x="95" y="697">Validation folds are not augmented; no flips or elastic warp</text>
+
+  <path class="arrow" d="M535 605 L595 605"/>
+  <rect class="card" x="610" y="490" width="440" height="230" fill="#f0eaff" stroke="#aa91e3"/>
+  <text class="head" x="640" y="532">3D classifier · ResNet18</text>
+  <text class="body" x="640" y="570">MONAI 3D CNN → one binary logit</text>
+  <text class="body" x="640" y="602">BCEWithLogitsLoss + Train-derived pos_weight</text>
+  <text class="body" x="640" y="634">AdamW reference · LR 1e-4 · dropout 0.2</text>
+  <text class="body" x="640" y="666">ROC-AUC, F1, precision, recall and loss</text>
+  <text class="small" x="640" y="697">ResNet18 prioritized after matched small-data probes</text>
+
+  <path class="arrow" d="M1050 605 L1110 605"/>
+  <rect class="card" x="1125" y="490" width="410" height="230" fill="#fff5e8" stroke="#efb35f"/>
+  <text class="head" x="1155" y="532">Held-out partitions</text>
+  <text class="body" x="1155" y="570">Validation n=34: select final checkpoint/threshold</text>
+  <text class="body" x="1155" y="602">Test n=34: one final evaluation only</text>
+  <text class="body" x="1155" y="634">Report class-wise and threshold metrics</text>
+  <text class="body" x="1155" y="666">No test-driven model or preprocessing changes</text>
+  <text class="small" x="1155" y="697">Official Validation/Test results are not available yet</text>
+
+  <rect x="65" y="780" width="1470" height="66" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="95" y="811" style="font:700 16px Arial,sans-serif;fill:#172b4d">Full-Train fit example (not per-fold values):</text>
+  <text x="95" y="834" style="font:15px Arial,sans-serif;fill:#526276">P1/P99 = 13/112 intensity units · clipped mean = 68.034 · standard deviation = 29.882. Parameters are preprocessing settings, not performance results.</text>
+</svg>

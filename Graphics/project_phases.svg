@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Project Phases and Current Status</title>
+  <desc id="desc">Completed data, pipeline, grouped cross-validation, final held-out evaluation, and a small Validation Grad-CAM demo; an LLM interface remains planned.</desc>
+  <defs>
+    <style>
+      .title { font: 700 38px Arial, sans-serif; fill: #172b4d; }
+      .subtitle { font: 20px Arial, sans-serif; fill: #526276; }
+      .head { font: 700 19px Arial, sans-serif; fill: #172b4d; }
+      .body { font: 17px Arial, sans-serif; fill: #34445a; }
+      .small { font: 15px Arial, sans-serif; fill: #526276; }
+      .card { stroke-width: 2; rx: 18; }
+      .arrow { stroke: #8090a3; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L0,8 L10,4 z" fill="#8090a3"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#f5f8fc"/>
+  <text class="title" x="70" y="70">Project Phases and Current Status</text>
+  <text class="subtitle" x="70" y="108">Research prototype for subject-level 3D MRI analysis · not an autonomous diagnosis</text>
+
+  <path class="arrow" d="M500 285 L560 285"/>
+  <path class="arrow" d="M1040 285 L1100 285"/>
+  <path class="arrow" d="M500 630 L560 630"/>
+  <path class="arrow" d="M1040 630 L1100 630"/>
+  <path class="arrow" d="M800 390 L800 510"/>
+
+  <rect class="card" x="70" y="165" width="430" height="235" fill="#e5f5ed" stroke="#5bb98a"/>
+  <text x="100" y="205" style="font:700 15px Arial,sans-serif;fill:#16734a">COMPLETED</text>
+  <text class="head" x="100" y="245">1 · Cohort and data QC</text>
+  <text class="body" x="100" y="282">OASIS-1 baseline records linked to T1 MRI</text>
+  <text class="body" x="100" y="313">226 eligible subjects; masks and volumes audited</text>
+  <text class="body" x="100" y="344">Subject-level splits and manifests created</text>
+  <text class="small" x="100" y="376">Unknown CDR labels remain excluded / unknown</text>
+
+  <rect class="card" x="585" y="165" width="455" height="235" fill="#e5f5ed" stroke="#5bb98a"/>
+  <text x="615" y="205" style="font:700 15px Arial,sans-serif;fill:#16734a">COMPLETED</text>
+  <text class="head" x="615" y="245">2 · 3D data pipeline</text>
+  <text class="body" x="615" y="282">Brain mask, train-fitted intensity scaling</text>
+  <text class="body" x="615" y="313">256³ MRI resized to 64³ model input</text>
+  <text class="body" x="615" y="344">Grouped CV and reproducible training artifacts</text>
+  <text class="small" x="615" y="376">Full 3D volumes; three planes are QC views</text>
+
+  <rect class="card" x="1125" y="165" width="405" height="235" fill="#e5f5ed" stroke="#5bb98a"/>
+  <text x="1155" y="205" style="font:700 15px Arial,sans-serif;fill:#16734a">COMPLETED</text>
+  <text class="head" x="1155" y="245">3 · Exploratory experiments</text>
+  <text class="body" x="1155" y="282">Normalization and augmentation</text>
+  <text class="body" x="1155" y="313">ResNet18 vs DenseNet121</text>
+  <text class="body" x="1155" y="344">Scheduler, resolution, W&amp;B trial screen</text>
+  <text class="small" x="1155" y="376">Best observed CV peak: 0.7798; not final</text>
+
+  <rect class="card" x="70" y="515" width="430" height="235" fill="#fff2d9" stroke="#e3ad44"/>
+  <text x="100" y="555" style="font:700 15px Arial,sans-serif;fill:#946200">FOLLOW-UP · OPTIONAL</text>
+  <text class="head" x="100" y="595">4 · Prototype follow-up</text>
+  <text class="body" x="100" y="632">Check W&amp;B state before resuming search</text>
+  <text class="body" x="100" y="663">Broaden visual mask-QC review</text>
+  <text class="body" x="100" y="694">Build a grounded LLM explanation demo</text>
+  <text class="small" x="100" y="726">Class-project prototype; no clinical use</text>
+
+  <rect class="card" x="585" y="515" width="455" height="235" fill="#e8f0ff" stroke="#79a4e8"/>
+  <text x="615" y="555" style="font:700 15px Arial,sans-serif;fill:#285b9a">COMPLETED · FINAL EVALUATION</text>
+  <text class="head" x="615" y="595">5 · Validation and held-out Test</text>
+  <text class="body" x="615" y="632">Checkpoint and threshold selected on Validation</text>
+  <text class="body" x="615" y="663">One Test evaluation: ROC-AUC 0.750</text>
+  <text class="body" x="615" y="694">34 subjects; exploratory result</text>
+  <text class="small" x="615" y="726">See report 004 for class-wise metrics</text>
+
+  <rect class="card" x="1125" y="515" width="405" height="235" fill="#f0eaff" stroke="#aa91e3"/>
+  <text x="1155" y="555" style="font:700 15px Arial,sans-serif;fill:#6647a8">DEMO DONE · LLM PLANNED</text>
+  <text class="head" x="1155" y="595">6 · Explainability and interface</text>
+  <text class="body" x="1155" y="632">3D Grad-CAM on two Validation examples</text>
+  <text class="body" x="1155" y="663">Grounded LLM interface remains future work</text>
+  <text class="body" x="1155" y="694">Privacy, uncertainty, human review</text>
+  <text class="small" x="1155" y="726">Heatmaps are not proof of pathology</text>
+
+  <rect x="70" y="795" width="1460" height="58" rx="14" fill="#172b4d"/>
+  <text x="100" y="831" style="font:700 18px Arial,sans-serif;fill:#ffffff">Interpretation boundary:</text>
+  <text x="330" y="831" style="font:17px Arial,sans-serif;fill:#e6edf7">CDR 0 vs CDR &gt; 0 is an exploratory impairment-label task, not confirmed Alzheimer diagnosis.</text>
+</svg>
