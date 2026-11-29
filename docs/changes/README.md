@@ -33,6 +33,67 @@ con una descripción detallada.
 - Se actualizó `docs/PROJECT_STATUS.md`; no se implementó ni conectó un chatbot.
 - Validación: revisión documental y `git diff --check`.
 
+## 2026-11-24 — Demo local determinista para explicar resultados
+
+- Se creó `src/chatbot_app.py`, una interfaz Streamlit que presenta dos
+  ejemplos Validation y sus Grad-CAM `layer3` precomputados. Funciona con los
+  artefactos portables en `presentacion/figuras/gradcam/`; no necesita MRI
+  montadas, checkpoint ni red.
+- Las respuestas son plantillas deterministas validadas contra score/umbral;
+  limitan explicación a la regla de decisión y a los límites del Grad-CAM.
+  No procesa MRI nuevas, no usa Test ni envía datos a servicios externos.
+- Se añadió Streamlit a `requirements.txt`, tests para respuestas y guía de
+  ejecución en README/`docs/chatbot_prompt.md`. La UI declara que solo dispone
+  de figuras precomputadas de tres vistas; la navegación axial queda pendiente
+  de tener los volúmenes disponibles.
+- Validación: 31 tests pasaron; módulos compilados, artefactos cargados desde
+  la carpeta de presentación sin dataset; Streamlit AppTest cargó la interfaz y
+  verificó la respuesta de chat; health endpoint HTTP respondió `ok`;
+  integridad del ZIP y `git diff --check` correctos. Después se corrigió el
+  arranque para añadir la raíz del repositorio al importar `src`; AppTest
+  también cargó la app ejecutándose desde `/tmp`.
+
+## 2026-11-24 — Respuestas del chatbot en inglés
+
+- Se cambiaron a inglés las respuestas deterministas sobre clasificación,
+  score/umbral, Grad-CAM y límites diagnósticos; se mantienen disparadores
+  para preguntas en español o inglés.
+- Se actualizaron los tests y la especificación del prompt.
+
+## 2026-11-27 — Adaptador opcional de LLM local fundamentado
+
+- Se añadió `src/models/chatbot_knowledge.py`, con una allowlist de cuatro
+  fragmentos curados sobre alcance CDR, regla de decisión, preprocesamiento y
+  límites de Grad-CAM, y recuperación determinista por relevancia.
+- Se añadió `src/models/chatbot_llm.py`, un adaptador solo-local a Ollama en
+  `127.0.0.1:11434`; envía resultado validado sin MRI, ID de participante ni
+  ground truth. Rechaza modelo/respuesta/citas inválidas y añade referencias
+  documentales a las citas permitidas. La conexión evita explícitamente
+  proxies HTTP del entorno.
+- La UI ahora ofrece modo LLM opcional; conserva el modo determinista por
+  defecto y respuesta de seguridad fija para preguntas diagnósticas. Ante error
+  de runtime, JSON o cita, muestra fallback determinista.
+- No se instaló Ollama ni se descargaron pesos. Se propone `qwen2.5:3b` como
+  valor inicial, pero la calidad debe probarse con ese modelo antes de demo.
+- Añadidas pruebas con endpoint simulado para formato, citas, privacidad,
+  validación y recuperación; no prueban calidad semántica de un modelo real.
+- Pasaron 37 tests; la UI siguió cargando en modo determinista por defecto,
+  compilación Python y `git diff --check` correctos.
+
+## 2026-11-29 — Instalación local de Ollama y modelo
+
+- Se instaló Ollama 0.40.19 en `~/.local/opt/ollama` y se añadió el comando
+  `~/.local/bin/ollama`, sin privilegios de sistema. Se verificó el checksum
+  SHA-256 del archivo oficial descargado.
+- Se descargó `qwen2.5:3b` (1.9 GB) en el almacenamiento local de Ollama; el
+  runtime utilizó la GPU NVIDIA disponible durante la comprobación.
+- Una respuesta real se generó mediante el adaptador y otra comprobación pasó
+  por Streamlit; ambas pasaron validación de estructura/citas. Es una prueba
+  funcional puntual, no una evaluación de calidad semántica.
+- El servicio no quedó configurado como servicio de sistema: iniciar
+  `ollama serve` en una terminal antes de usar el modo LLM. La app solo llama a
+  `127.0.0.1:11434`; el modo determinista continúa como predeterminado.
+
 ## 2026-11-22 — Layer2, estabilidad y vista axial para Grad-CAM
 
 - Se añadió `layer2` (mapa de características 16³) a la comparación de

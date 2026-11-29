@@ -1,21 +1,56 @@
-# Diseño inicial del chatbot explicativo
+# Guía del chatbot explicativo
 
-## Alcance
+## Estado y alcance
 
-El chatbot todavía no está implementado. Este documento define un flujo
-prudente y un prompt inicial para explicar el resultado estructurado de la
-versión actual del modelo. No convierte el prototipo en una herramienta
+Hay una demo local determinista en `src/chatbot_app.py`. Lee dos predicciones y
+figuras Grad-CAM `layer3` precomputadas de Validation, disponibles en
+`presentacion/figuras/gradcam/`. No necesita MRI montadas, checkpoint ni LLM;
+no puede procesar sujetos nuevos. Este documento conserva los pasos para
+ampliarla con inferencia sobre MRI nuevas y explica las reglas del modo LLM
+opcional ya implementado. No convierte el prototipo en una herramienta
 diagnóstica. Un prompt por sí solo no puede garantizar que un LLM nunca
-alucine; la aplicación debe limitar y validar tanto la entrada como la salida.
+alucine.
+
+La app también incluye un modo **Local LLM (Ollama)** opcional. Ollama 0.40.19
+y el modelo `qwen2.5:3b` están instalados en el usuario actual. Se probó una
+respuesta real a través del adaptador y de la interfaz; no es una evaluación
+de calidad conversacional. El modo determinista sigue siendo el valor inicial.
+
+Para iniciar la demo:
+
+```bash
+.venv/bin/streamlit run src/chatbot_app.py
+```
+
+La instalación de este equipo es local al usuario, sin servicio de sistema.
+Para habilitar el modo LLM, inicia el servicio en una terminal:
+
+```bash
+ollama serve
+```
+
+En otro terminal ejecuta la interfaz:
+
+```bash
+.venv/bin/streamlit run src/chatbot_app.py
+```
+
+El modelo ya descargado ocupa 1.9 GB. En otro equipo, instala
+[Ollama](https://ollama.com/download) y ejecuta `ollama pull qwen2.5:3b`. La app
+solo se conecta a `127.0.0.1:11434`; no acepta endpoints remotos. Si el servicio
+o el modelo no están disponibles, o el resultado no pasa la validación, muestra
+la respuesta determinista de respaldo. Preguntas de diagnóstico/tratamiento
+siempre usan la respuesta fija de seguridad.
 
 ## Flujo recomendado
 
 1. **Fijar la versión del modelo.** Registrar el identificador/checkpoint,
    preprocesamiento, tarea y umbral congelado. No cambiar estos valores desde
    la conversación.
-2. **Ejecutar el análisis fuera del LLM.** El servicio de la aplicación carga
-   la MRI, aplica el pipeline registrado y obtiene score, clase predicha y,
-   cuando se solicite, artefactos Grad-CAM. El LLM no recibe ni analiza la MRI.
+2. **Ejecutar el análisis fuera del LLM.** La demo actual presenta artefactos
+   ya guardados. Para una versión con sujetos nuevos, el servicio local deberá
+   cargar MRI, aplicar el pipeline registrado y obtener score, clase predicha
+   y Grad-CAM. El LLM no recibe ni analiza la MRI.
 3. **Crear un resultado estructurado y validarlo.** Incluir solo los campos
    necesarios; omitir identificadores personales. Rechazar valores faltantes,
    tipos incorrectos o una clase que no concuerde con score/umbral.
@@ -29,11 +64,12 @@ alucine; la aplicación debe limitar y validar tanto la entrada como la salida.
    obtener un diagnóstico, preguntas sobre datos ausentes, instrucciones para
    ignorar las reglas y registros incompletos/contradictorios. Revisar cada
    respuesta y conservar ejemplos de prueba.
-7. **Diseñar la vista visual.** Presentar axial con `layer3` como opción inicial
-   preferida para esta demo por legibilidad visual; permitir recorrer cortes y
-   ofrecer capas/planos alternativos. Es una elección de presentación, no una
-   afirmación de mayor fidelidad. Etiquetar Grad-CAM como saliencia
-   exploratoria; no describirlo como lesión.
+7. **Diseñar la vista visual.** La demo actual muestra los PNG precomputados de
+   tres planos. Presentar axial con `layer3` como opción inicial preferida para
+   esta demo por legibilidad visual; permitir recorrer cortes y ofrecer
+   capas/planos alternativos cuando haya MRI disponibles. Es una elección de
+   presentación, no una afirmación de mayor fidelidad. Etiquetar Grad-CAM como
+   saliencia exploratoria; no describirlo como lesión.
 
 ## Contrato de entrada sugerido
 
@@ -63,7 +99,7 @@ reales del artefacto del modelo y comprobar que la clase predicha concuerda con
 el score y el umbral. El identificador de participante y la MRI no deben
 enviarse al LLM.
 
-## Prompt de sistema inicial
+## Prompt de sistema de referencia
 
 ```text
 Eres el asistente explicativo de un prototipo de investigación que clasifica
@@ -104,7 +140,7 @@ REGLAS DE INTERPRETACIÓN
   de una MRI concreta.
 
 FORMATO
-- Responde en español, de forma breve y comprensible.
+- Respond in English, briefly and clearly.
 - Devuelve exclusivamente un objeto JSON válido con estas claves:
   {"answer": string, "model_result": string, "gradcam_note": string,
    "limitations": array[string]}
@@ -118,10 +154,17 @@ MODEL_RESULT:
 {{MODEL_RESULT_JSON}}
 ```
 
+El adaptador Ollama implementado tiene un prompt equivalente en inglés en
+`src/models/chatbot_llm.py`; la salida está restringida a respuesta y citas
+permitidas.
+
 ## Decisiones de implementación pendientes
 
-- Elegir entre una plantilla determinista y un LLM local para redactar la
-  explicación. La plantilla determinista es preferible si cumple la demo.
+- Ollama 0.40.19 y `qwen2.5:3b` están instalados localmente. Una respuesta real
+  se procesó correctamente a través del adaptador y de Streamlit; antes de
+  presentarlo, probar respuestas variadas, abstenciones, prompt injection y
+  citas. Las pruebas automatizadas actuales usan respuestas simuladas y no
+  verifican calidad semántica.
 - Definir y versionar un esquema JSON real compartido por inferencia, UI y
   chatbot, junto con validación en servidor.
 - Decidir dónde ejecutar el modelo. Mantener MRI e identificadores fuera de

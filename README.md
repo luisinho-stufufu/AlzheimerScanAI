@@ -31,7 +31,7 @@ AlzheimerScanAI/
 └── requirements.txt
 ```
 
-## Estado actual — 2026-11-22
+## Estado actual — 2026-11-29
 
 - Se completó la evaluación inicial del candidato ResNet18 3D con
   `zscore_clip`: ROC-AUC de Test 0.7500 sobre 34 sujetos, usando el checkpoint
@@ -47,6 +47,15 @@ AlzheimerScanAI/
   diagnóstico de Alzheimer.
 - La continuidad y las fases siguientes (chatbot explicativo, atención/VLM)
   están en [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- La demo local explicativa con ejemplos precomputados de Validation se inicia
+  con `.venv/bin/streamlit run src/chatbot_app.py`. No requiere el dataset
+  montado, el checkpoint ni conexión a un servicio LLM; detalles y límites en
+  [`docs/chatbot_prompt.md`](docs/chatbot_prompt.md).
+- Incluye un modo Ollama local opcional. En el equipo actual, Ollama 0.40.19
+  y `qwen2.5:3b` están instalados en el usuario; el servicio se inicia con
+  `ollama serve`. Se verificó una respuesta real a través de la interfaz, pero
+  aún falta evaluar calidad semántica y preguntas adversas. El modo
+  determinista sigue siendo el predeterminado.
 
 ## Datos
 

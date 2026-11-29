@@ -1,5 +1,7 @@
 # Estado compartido del proyecto
 
+Última actualización: 2026-11-29.
+
 Actualizar este archivo al cerrar cada tarea relevante, junto con
 `docs/changes/README.md`. Los resultados de modelos solo se registran después
 de ejecutar los experimentos.
@@ -217,12 +219,24 @@ de ejecutar los experimentos.
   es requisito para repetir la evaluación final ya registrada.
 - Evaluación externa, intervalos de incertidumbre y robustez en cohortes más
   grandes son extensiones de investigación, no requisitos para la demo de clase.
-- Se preparó el flujo y un prompt inicial con restricciones para un chatbot
-  explicativo: `docs/chatbot_prompt.md`. El chatbot aún no está implementado;
-  el prompt no garantiza por sí solo ausencia de alucinaciones. La primera
-  versión debe recibir solo resultados estructurados del modelo, no MRI ni
-  identificadores, validar entradas/salidas y mantener el alcance de apoyo a
-  investigación.
+- Se implementó `src/chatbot_app.py`, una demo Streamlit basada
+  en dos resultados y mapas `layer3` precomputados de Validation. No requiere
+  MRI montadas ni un LLM, y no procesa casos nuevos. Las respuestas se basan
+  solo en score, umbral y clase, y están en inglés; incluyen límites sobre
+  score no calibrado, CDR y Grad-CAM. Se inicia con
+  `.venv/bin/streamlit run src/chatbot_app.py`. La guía de uso y límites es
+  `docs/chatbot_prompt.md`. El arranque resuelve la raíz del repo aunque
+  Streamlit se ejecute fuera de ella. Como el dataset no está montado, la UI
+  muestra la figura guardada de tres planos y no ofrece todavía navegación
+  axial.
+- Se añadió un modo Ollama local opcional con fragmentos curados, citas
+  permitidas, validación JSON y fallback determinista. El 2026-11-29 se instaló
+  Ollama 0.40.19 en `~/.local/opt/ollama` (sin instalación de sistema por falta
+  de privilegios sudo) y se descargó `qwen2.5:3b` (1.9 GB) en el almacenamiento
+  local de Ollama. Una respuesta real pasó la validación del adaptador y el
+  flujo Streamlit; esto es solo una comprobación funcional, no una evaluación
+  de calidad semántica. Para usarlo, iniciar `ollama serve`; la app se conecta
+  exclusivamente a `127.0.0.1:11434`. El modo determinista sigue por defecto.
 - El 2026-11-22 se compararon Grad-CAM de `layer2` (mapa 16³), `layer3`
   (mapa 8³) y `layer4` (mapa 4³) del mismo checkpoint final en los mismos dos
   sujetos de Validation:
@@ -245,9 +259,12 @@ de ejecutar los experimentos.
   presentación inicial por preferencia visual del usuario. Conviene permitir
   recorrer cortes y ofrecer vistas/capas alternativas; no implica que esa
   atribución sea más fiel ni que una captura represente todo el mapa 3D.
-- Próximo paso del chatbot: acordar el esquema de datos de entrada y decidir
-  entre una plantilla determinista y un LLM local; luego implementar primero
-  las validaciones y pruebas de respuestas no respaldadas.
+- Próximo paso del chatbot: probar el modo LLM con preguntas variadas,
+  abstenciones, datos ausentes e intentos de prompt injection; revisar
+  respuestas y citas antes de cualquier demo. Seguir con ejemplos guardados
+  mientras el dataset no esté montado; al volver los volúmenes, ampliar
+  Validation y añadir mapas axiales navegables. No enviar MRI/IDs ni afirmar
+  anatomía a partir de Grad-CAM.
 - Hoja de ruta compartida para cerrar el baseline, implementar el chatbot y
   planificar atención/VLM sin reutilizar Test:
   `docs/ROADMAP.md`.

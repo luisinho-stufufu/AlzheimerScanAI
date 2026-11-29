@@ -9,3 +9,4 @@ monai
 scikit-image
 scikit-learn
 wandb
+streamlit

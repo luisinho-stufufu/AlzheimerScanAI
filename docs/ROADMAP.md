@@ -21,7 +21,7 @@ autónomo de Alzheimer.
 
 ## Fase 2 — Chatbot explicativo del baseline
 
-**Estado: especificación inicial preparada; falta implementar.**
+**Estado: demo determinista local implementada con artefactos guardados.**
 
 1. Leer `PROJECT_CONTEXT.md`, `PROJECT_STATUS.md` y
    [`chatbot_prompt.md`](chatbot_prompt.md).
@@ -29,19 +29,23 @@ autónomo de Alzheimer.
    tarea, clase, score sigmoid sin calibrar, umbral y disponibilidad/referencia
    de Grad-CAM. Validar tipos, rangos y coherencia de clase y umbral en el
    servidor.
-3. Implementar un servicio local que ejecute el checkpoint existente y
-   devuelva ese resultado estructurado; no reentrenar ni modificar el baseline.
-4. Empezar con una plantilla determinista. Si se usa un LLM, conectarlo después
-   y pasarle solo el JSON validado: nunca la MRI, identificadores ni una imagen
-   para que genere hallazgos por su cuenta. Deshabilitar tools, navegación y
-   acceso a archivos.
-5. En la UI, usar axial + `layer3` como vista inicial elegida por legibilidad,
-   permitir cambiar cortes y ofrecer vistas/capas alternativas. Rotular
-   Grad-CAM como saliencia exploratoria; no inferir lesiones.
-6. Probar datos ausentes/inválidos, umbrales incoherentes, solicitudes de
+3. La primera UI usa dos predicciones y figuras `layer3` precomputadas de
+   Validation. No necesita el dataset montado, el checkpoint ni un servicio
+   externo; no acepta MRI nuevas y no calcula predicciones nuevas.
+4. Probar datos ausentes/inválidos, umbrales incoherentes, solicitudes de
    diagnóstico o tratamiento, preguntas sobre hallazgos no presentes e intentos
    de ignorar las instrucciones. Validar el formato de salida y usar una
    respuesta fija si falla. No prometer cero alucinaciones.
+5. Si vuelve a montarse el dataset, ampliar la demo a más ejemplos de Validation
+   y calcular mapas por sujeto; permitir navegación axial y vistas/capas
+   alternativas. Mantener el ground truth separado de la explicación del modelo.
+6. El adaptador opcional de LLM local ya está implementado para Ollama,
+   incluyendo recuperación de fragmentos curados, citas y validación de salida.
+   Ollama 0.40.19 y `qwen2.5:3b` están instalados en el usuario de este equipo;
+   una respuesta real pasó el adaptador y Streamlit. El modo determinista sigue
+   por defecto. Pendiente: probar respuestas variadas, abstenciones y prompt
+   injection antes de demo. No pasarle MRI ni identificadores; no inferir
+   regiones afectadas desde una figura Grad-CAM.
 7. Preferir procesamiento local y no registrar MRI, identificadores ni
    conversaciones que contengan información sensible.
 
