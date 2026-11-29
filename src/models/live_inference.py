@@ -28,6 +28,7 @@ DEFAULT_CHECKPOINT = (
     / "outputs/training/final_seed44/"
     "ResNet18_zscore_clip_44_20261121T085326181171Z/best_model.pt"
 )
+DEMO_SUBJECTS_DIR = PROJECT_ROOT / "demo/subjects"
 FROZEN_THRESHOLD = 0.42147454619407654
 DEFAULT_GRADCAM_LAYER = "layer3"
 SUPPORTED_MRI_SUFFIXES = (".nii.gz", ".nii", ".mgz")
@@ -89,18 +90,31 @@ def load_demo_classifier(
 
 
 def load_test_mri_paths() -> tuple[Path, ...]:
-    """Return prepared Test MRI paths without exposing labels or subject IDs."""
-    records = load_split_records("test")
-    paths = tuple(PROJECT_ROOT / record.source_image_path for record in records)
-    if not paths:
+    """Return numbered demo links without exposing labels or subject IDs."""
+    records = sorted(
+        load_split_records("test"),
+        key=lambda record: record.participant_id,
+    )
+    if not records:
         raise ValueError("The prepared Test split contains no MRI volumes.")
-    for path in paths:
-        if not path.is_file():
-            raise FileNotFoundError(f"Test MRI volume is missing: {path}")
-        mask_path = path.with_name("brainmask.mgz")
-        if not mask_path.is_file():
-            raise FileNotFoundError(f"Paired Test brain mask is missing: {mask_path}")
-    return paths
+    paths = []
+    for index, record in enumerate(records, start=1):
+        subject_dir = DEMO_SUBJECTS_DIR / f"subject_{index:03d}"
+        if not subject_dir.is_dir():
+            raise FileNotFoundError(
+                "Numbered Test subject links are missing. Run "
+                ".venv/bin/python -m src.data.prepare_demo_subjects first."
+            )
+        mri_path = subject_dir / "T1.mgz"
+        mask_path = subject_dir / "brainmask.mgz"
+        expected_mri = (PROJECT_ROOT / record.source_image_path).resolve(strict=True)
+        expected_mask = expected_mri.with_name("brainmask.mgz").resolve(strict=True)
+        if not mri_path.is_file() or mri_path.resolve(strict=True) != expected_mri:
+            raise ValueError(f"Demo subject #{index} does not match the Test manifest.")
+        if not mask_path.is_file() or mask_path.resolve(strict=True) != expected_mask:
+            raise ValueError(f"Demo subject #{index} has a mismatched brain mask.")
+        paths.append(mri_path)
+    return tuple(paths)
 
 
 def uploaded_image_suffix(filename: str) -> str:

@@ -49,6 +49,16 @@ preparados. También se puede subir una MRI T1 3D junto con una máscara
 emparejada MGZ/NIfTI; deben compartir la misma geometría. No se admiten
 capturas de pantalla ni cortes 2D.
 
+Para preparar la carpeta local que enlaza los sujetos del Test:
+
+```bash
+.venv/bin/python -m src.data.prepare_demo_subjects
+```
+
+La selección **Test subject #1** corresponde a
+`demo/subjects/subject_001/`; esa carpeta contiene symlinks `T1.mgz` y
+`brainmask.mgz`, no copias de los datos. No se suben ni versionan las MRI.
+
 El modelo ya descargado ocupa 1.9 GB. En otro equipo, instala
 [Ollama](https://ollama.com/download) y ejecuta `ollama pull qwen2.5:3b`. La app
 solo se conecta a `127.0.0.1:11434`; no acepta endpoints remotos. Si el servicio

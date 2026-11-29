@@ -99,6 +99,10 @@ con una descripción detallada.
 - Se añadió selección de volúmenes del Test preparado y carga temporal de un
   T1 3D con su máscara cerebral alineada en MGZ/NIfTI. La interfaz no muestra
   etiquetas Test ni las usa en la inferencia.
+- Se generó `demo/subjects/subject_001` y las carpetas numeradas restantes con
+  enlaces simbólicos locales a T1/máscara del Test; `.gitignore` evita
+  versionar los archivos de neuroimagen. El selector usa el mismo orden
+  estable por código de participante.
 - Se reutilizan el checkpoint ResNet18 3D, los parámetros `zscore_clip`
   ajustados exclusivamente en Train y el umbral fijo seleccionado en
   Validation. Se calcula Grad-CAM `layer3` y se muestra en tres planos

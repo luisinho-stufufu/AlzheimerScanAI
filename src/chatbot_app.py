@@ -241,7 +241,7 @@ def render_live_mri_demo() -> None:
     )
     source_mode = st.radio(
         "MRI source",
-        ("Prepared Test sample", "Upload T1 volume and brain mask"),
+        ("Prepared Test subject", "Upload T1 volume and brain mask"),
         key="live_source_mode",
     )
 
@@ -250,7 +250,7 @@ def render_live_mri_demo() -> None:
     uploaded_mask = None
     source_key: str | None = None
     source_description: str | None = None
-    if source_mode == "Prepared Test sample":
+    if source_mode == "Prepared Test subject":
         try:
             test_paths = load_test_paths()
         except (OSError, ValueError) as exc:
@@ -259,15 +259,22 @@ def render_live_mri_demo() -> None:
         selected_index = st.selectbox(
             "Held-out Test example",
             range(len(test_paths)),
-            format_func=lambda index: f"Test sample {index + 1}",
+            format_func=lambda index: (
+                f"Test subject #{index + 1} — "
+                f"demo/subjects/subject_{index + 1:03d}"
+            ),
             key="live_test_index",
         )
         source_key = f"test-{selected_index}"
-        source_description = f"Held-out Test sample {selected_index + 1}"
+        subject_directory = f"demo/subjects/subject_{selected_index + 1:03d}"
+        source_description = (
+            f"Held-out Test subject #{selected_index + 1} — {subject_directory}"
+        )
         mri_path = Path(test_paths[selected_index])
         st.caption(
             "Reference labels and participant IDs are not shown or sent to the "
-            "chatbot. The matching brain mask is loaded locally."
+            f"chatbot. The matching brain mask is loaded locally. Open "
+            f"`{subject_directory}` to show this subject's MRI files."
         )
     else:
         uploaded_mri = st.file_uploader(
@@ -295,7 +302,7 @@ def render_live_mri_demo() -> None:
             source_description = "Uploaded MRI pair (Test membership unverified)"
 
     if source_key is None or source_description is None:
-        st.info("Select a prepared Test sample or upload both MRI files.")
+        st.info("Select a prepared Test subject or upload both MRI files.")
         return
 
     if st.button("Run 3D prediction and Grad-CAM", key="live_run_inference"):

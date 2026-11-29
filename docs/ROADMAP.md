@@ -31,9 +31,11 @@ autónomo de Alzheimer.
    servidor.
 3. La UI conserva dos predicciones y figuras `layer3` precomputadas de
    Validation. Añade un flujo de inferencia que admite un MRI de Test preparado
-   o una carga manual de T1 y máscara alineada; requiere el dataset/checkpoint
-   para selección Test y aplica el pipeline congelado. No calcula métricas ni
-   muestra etiquetas Test.
+   desde carpetas numeradas `demo/subjects/subject_NNN` o una carga manual de
+   T1 y máscara alineada; requiere el dataset/checkpoint para selección Test y
+   aplica el pipeline congelado. Las carpetas son symlinks locales generados
+   por `src.data.prepare_demo_subjects`, no copias versionadas. No calcula
+   métricas ni muestra etiquetas Test.
 4. Probar datos ausentes/inválidos, umbrales incoherentes, solicitudes de
    diagnóstico o tratamiento, preguntas sobre hallazgos no presentes e intentos
    de ignorar las instrucciones. Validar el formato de salida y usar una

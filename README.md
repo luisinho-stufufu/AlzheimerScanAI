@@ -52,7 +52,9 @@ AlzheimerScanAI/
   montado, el checkpoint ni conexión a un servicio LLM; detalles y límites en
   [`docs/chatbot_prompt.md`](docs/chatbot_prompt.md).
 - La demo también tiene un flujo de inferencia 3D en vivo: permite seleccionar
-  un volumen del Test preparado o subir un T1 y su máscara cerebral alineada.
+  un volumen del Test preparado desde `demo/subjects/subject_001`, etc., o
+  subir un T1 y su máscara cerebral alineada. Genera esos enlaces locales con
+  `.venv/bin/python -m src.data.prepare_demo_subjects`; no copia MRI al repo.
   Usa el checkpoint congelado, muestra Grad-CAM `layer3` y admite preguntas o
   texto en la interfaz. Test es solo demostrativo; no usar sus resultados para
   ajustar el modelo o informar métricas nuevas.

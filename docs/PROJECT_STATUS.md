@@ -220,8 +220,11 @@ de ejecutar los experimentos.
 - Evaluación externa, intervalos de incertidumbre y robustez en cohortes más
   grandes son extensiones de investigación, no requisitos para la demo de clase.
 - `src/chatbot_app.py` incluye ejemplos guardados de Validation y un flujo de
-  inferencia 3D en vivo. Este permite escoger un volumen del Test preparado o
-  subir un T1 junto con una máscara cerebral alineada; usa el checkpoint
+  inferencia 3D en vivo. Este permite escoger un volumen del Test preparado en
+  `demo/subjects/subject_001`, etc., o subir un T1 junto con una máscara
+  cerebral alineada; los sujetos son enlaces simbólicos locales, no copias en
+  Git. Se generan con `.venv/bin/python -m src.data.prepare_demo_subjects`.
+  Usa el checkpoint
   ResNet18 3D congelado, el preprocesamiento `zscore_clip` ajustado en Train,
   el umbral fijo de Validation y Grad-CAM `layer3`. No utiliza etiquetas Test
   para inferencia ni para responder, no calcula métricas ni ajusta parámetros.
@@ -232,7 +235,8 @@ de ejecutar los experimentos.
   del usuario; no ve la MRI ni el mapa visual. Se inicia con
   `.venv/bin/streamlit run src/chatbot_app.py`; el modo guardado no necesita
   datos ni checkpoint, pero el flujo en vivo sí. Guía: `docs/chatbot_prompt.md`;
-  preguntas sugeridas: `demo/demo_questions.txt`.
+  preguntas sugeridas: `demo/demo_questions.txt`; instrucciones y mapeo de
+  carpetas: `demo/README.md`.
 - Se añadió un modo Ollama local opcional con fragmentos curados, citas
   permitidas, validación JSON y fallback determinista. El 2026-11-29 se instaló
   Ollama 0.40.19 en `~/.local/opt/ollama` (sin instalación de sistema por falta

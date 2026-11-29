@@ -1,7 +1,8 @@
 LIVE 3D MRI DEMO — SUGGESTED QUESTIONS
 
-Choose a prepared held-out Test sample or upload a paired T1 volume and brain
-mask. Ask these after the application has displayed its prediction and Grad-CAM.
+Choose a prepared held-out Test subject (for example, subject #1 is in
+demo/subjects/subject_001) or upload a paired T1 volume and brain mask. Ask
+these after the application has displayed its prediction and Grad-CAM.
 
 For any selected example:
 1. What class did the model assign, and how does the raw score compare with
