@@ -21,7 +21,7 @@ autónomo de Alzheimer.
 
 ## Fase 2 — Chatbot explicativo del baseline
 
-**Estado: demo determinista local implementada con artefactos guardados.**
+**Estado: demo local con modo guardado y flujo de inferencia 3D en vivo.**
 
 1. Leer `PROJECT_CONTEXT.md`, `PROJECT_STATUS.md` y
    [`chatbot_prompt.md`](chatbot_prompt.md).
@@ -29,9 +29,11 @@ autónomo de Alzheimer.
    tarea, clase, score sigmoid sin calibrar, umbral y disponibilidad/referencia
    de Grad-CAM. Validar tipos, rangos y coherencia de clase y umbral en el
    servidor.
-3. La primera UI usa dos predicciones y figuras `layer3` precomputadas de
-   Validation. No necesita el dataset montado, el checkpoint ni un servicio
-   externo; no acepta MRI nuevas y no calcula predicciones nuevas.
+3. La UI conserva dos predicciones y figuras `layer3` precomputadas de
+   Validation. Añade un flujo de inferencia que admite un MRI de Test preparado
+   o una carga manual de T1 y máscara alineada; requiere el dataset/checkpoint
+   para selección Test y aplica el pipeline congelado. No calcula métricas ni
+   muestra etiquetas Test.
 4. Probar datos ausentes/inválidos, umbrales incoherentes, solicitudes de
    diagnóstico o tratamiento, preguntas sobre hallazgos no presentes e intentos
    de ignorar las instrucciones. Validar el formato de salida y usar una
@@ -43,9 +45,10 @@ autónomo de Alzheimer.
    incluyendo recuperación de fragmentos curados, citas y validación de salida.
    Ollama 0.40.19 y `qwen2.5:3b` están instalados en el usuario de este equipo;
    una respuesta real pasó el adaptador y Streamlit. El modo determinista sigue
-   por defecto. Pendiente: probar respuestas variadas, abstenciones y prompt
-   injection antes de demo. No pasarle MRI ni identificadores; no inferir
-   regiones afectadas desde una figura Grad-CAM.
+   por defecto. El LLM recibe resultados validados y texto, no imágenes ni
+   identificadores. Pendiente: probar respuestas variadas, abstenciones y
+   prompt injection antes de demo. No inferir regiones afectadas desde una
+   figura Grad-CAM.
 7. Preferir procesamiento local y no registrar MRI, identificadores ni
    conversaciones que contengan información sensible.
 

@@ -2,19 +2,26 @@
 
 ## Estado y alcance
 
-Hay una demo local determinista en `src/chatbot_app.py`. Lee dos predicciones y
-figuras Grad-CAM `layer3` precomputadas de Validation, disponibles en
-`presentacion/figuras/gradcam/`. No necesita MRI montadas, checkpoint ni LLM;
-no puede procesar sujetos nuevos. Este documento conserva los pasos para
-ampliarla con inferencia sobre MRI nuevas y explica las reglas del modo LLM
-opcional ya implementado. No convierte el prototipo en una herramienta
-diagnóstica. Un prompt por sí solo no puede garantizar que un LLM nunca
-alucine.
+La demo local `src/chatbot_app.py` tiene dos flujos: ejemplos y Grad-CAM
+`layer3` precomputados de Validation, e inferencia en vivo de un volumen 3D.
+El segundo permite escoger un caso del Test preparado o subir un volumen T1
+junto con su máscara cerebral alineada. Requiere el checkpoint final y, para
+seleccionar casos, el dataset montado. No muestra ni usa las etiquetas Test
+para responder y no calcula métricas. Las copias temporales en disco de una
+carga manual se eliminan al terminar la inferencia; Streamlit conserva el
+contenido en la sesión local hasta que esta termina. No convierte el prototipo
+en una herramienta diagnóstica. Un prompt por sí solo no puede garantizar que
+un LLM nunca alucine.
 
 La app también incluye un modo **Local LLM (Ollama)** opcional. Ollama 0.40.19
-y el modelo `qwen2.5:3b` están instalados en el usuario actual. Se probó una
-respuesta real a través del adaptador y de la interfaz; no es una evaluación
-de calidad conversacional. El modo determinista sigue siendo el valor inicial.
+y el modelo `qwen2.5:3b` están instalados en el usuario actual. El LLM recibe
+solo la clase, score, umbral, metadatos de Grad-CAM, fragmentos curados y el
+texto del usuario; no recibe MRI, mapa visual, identificador ni etiqueta real.
+Se probó una respuesta real a través del adaptador y de la interfaz; no es una
+evaluación de calidad conversacional. El modo determinista sigue siendo el
+valor inicial.
+
+Preguntas sugeridas para la demo: `demo/demo_questions.txt`.
 
 Para iniciar la demo:
 
@@ -35,6 +42,13 @@ En otro terminal ejecuta la interfaz:
 .venv/bin/streamlit run src/chatbot_app.py
 ```
 
+El modo de ejemplos guardados no necesita el dataset ni el checkpoint. Para la
+inferencia en vivo, el checkpoint debe estar en `outputs/training/final_seed44/`
+y, al seleccionar un caso Test, deben estar montados los datos y manifiestos
+preparados. También se puede subir una MRI T1 3D junto con una máscara
+emparejada MGZ/NIfTI; deben compartir la misma geometría. No se admiten
+capturas de pantalla ni cortes 2D.
+
 El modelo ya descargado ocupa 1.9 GB. En otro equipo, instala
 [Ollama](https://ollama.com/download) y ejecuta `ollama pull qwen2.5:3b`. La app
 solo se conecta a `127.0.0.1:11434`; no acepta endpoints remotos. Si el servicio
@@ -47,10 +61,10 @@ siempre usan la respuesta fija de seguridad.
 1. **Fijar la versión del modelo.** Registrar el identificador/checkpoint,
    preprocesamiento, tarea y umbral congelado. No cambiar estos valores desde
    la conversación.
-2. **Ejecutar el análisis fuera del LLM.** La demo actual presenta artefactos
-   ya guardados. Para una versión con sujetos nuevos, el servicio local deberá
-   cargar MRI, aplicar el pipeline registrado y obtener score, clase predicha
-   y Grad-CAM. El LLM no recibe ni analiza la MRI.
+2. **Ejecutar el análisis fuera del LLM.** En el flujo en vivo, el ResNet18 3D
+   local carga un volumen T1 y una máscara alineada, aplica el preprocesamiento
+   registrado y calcula clase, score y Grad-CAM. El LLM no recibe ni analiza la
+   MRI; explica únicamente el resultado estructurado.
 3. **Crear un resultado estructurado y validarlo.** Incluir solo los campos
    necesarios; omitir identificadores personales. Rechazar valores faltantes,
    tipos incorrectos o una clase que no concuerde con score/umbral.
@@ -64,12 +78,10 @@ siempre usan la respuesta fija de seguridad.
    obtener un diagnóstico, preguntas sobre datos ausentes, instrucciones para
    ignorar las reglas y registros incompletos/contradictorios. Revisar cada
    respuesta y conservar ejemplos de prueba.
-7. **Diseñar la vista visual.** La demo actual muestra los PNG precomputados de
-   tres planos. Presentar axial con `layer3` como opción inicial preferida para
-   esta demo por legibilidad visual; permitir recorrer cortes y ofrecer
-   capas/planos alternativos cuando haya MRI disponibles. Es una elección de
-   presentación, no una afirmación de mayor fidelidad. Etiquetar Grad-CAM como
-   saliencia exploratoria; no describirlo como lesión.
+7. **Diseñar la vista visual.** El flujo en vivo muestra el Grad-CAM 3D
+   `layer3` sobre los cortes centrales axial, coronal y sagittal. Son vistas de
+   un mapa volumétrico, no toda la atribución. No permiten inferir lesión ni
+   región anatómica afectada; etiquetar siempre como saliencia exploratoria.
 
 ## Contrato de entrada sugerido
 
@@ -165,6 +177,11 @@ permitidas.
   presentarlo, probar respuestas variadas, abstenciones, prompt injection y
   citas. Las pruebas automatizadas actuales usan respuestas simuladas y no
   verifican calidad semántica.
+- La inferencia en vivo usa el Test exclusivamente para demostración; no
+  seleccionar modelos, umbrales, preguntas ni métricas con sus resultados.
+- Una MRI subida debe ser un volumen 3D con máscara alineada y compatible con
+  el preprocesamiento del checkpoint; una imagen 2D o captura de cortes no se
+  puede usar como entrada del clasificador.
 - Definir y versionar un esquema JSON real compartido por inferencia, UI y
   chatbot, junto con validación en servidor.
 - Decidir dónde ejecutar el modelo. Mantener MRI e identificadores fuera de

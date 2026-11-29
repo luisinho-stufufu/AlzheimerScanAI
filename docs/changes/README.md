@@ -94,6 +94,24 @@ con una descripción detallada.
   `ollama serve` en una terminal antes de usar el modo LLM. La app solo llama a
   `127.0.0.1:11434`; el modo determinista continúa como predeterminado.
 
+## 2026-11-29 — Inferencia 3D en vivo para la demo
+
+- Se añadió selección de volúmenes del Test preparado y carga temporal de un
+  T1 3D con su máscara cerebral alineada en MGZ/NIfTI. La interfaz no muestra
+  etiquetas Test ni las usa en la inferencia.
+- Se reutilizan el checkpoint ResNet18 3D, los parámetros `zscore_clip`
+  ajustados exclusivamente en Train y el umbral fijo seleccionado en
+  Validation. Se calcula Grad-CAM `layer3` y se muestra en tres planos
+  centrales, rotulado como saliencia exploratoria.
+- Se pueden añadir preguntas o texto sobre el resultado. Ollama recibe solo
+  el resultado validado, citas recuperadas y el texto, nunca MRI, IDs ni
+  etiquetas. Las copias temporales en disco se eliminan tras la inferencia;
+  Streamlit conserva los bytes de la carga en la sesión local hasta que termina.
+  No se comprueba su pertenencia al Test.
+- Se añadió `demo/demo_questions.txt` con preguntas sugeridas. Los resultados
+  Test son solo demostrativos: no recalcular métricas ni ajustar el modelo,
+  umbral o selección a partir de ellos.
+
 ## 2026-11-22 — Layer2, estabilidad y vista axial para Grad-CAM
 
 - Se añadió `layer2` (mapa de características 16³) a la comparación de

@@ -219,16 +219,20 @@ de ejecutar los experimentos.
   es requisito para repetir la evaluación final ya registrada.
 - Evaluación externa, intervalos de incertidumbre y robustez en cohortes más
   grandes son extensiones de investigación, no requisitos para la demo de clase.
-- Se implementó `src/chatbot_app.py`, una demo Streamlit basada
-  en dos resultados y mapas `layer3` precomputados de Validation. No requiere
-  MRI montadas ni un LLM, y no procesa casos nuevos. Las respuestas se basan
-  solo en score, umbral y clase, y están en inglés; incluyen límites sobre
-  score no calibrado, CDR y Grad-CAM. Se inicia con
-  `.venv/bin/streamlit run src/chatbot_app.py`. La guía de uso y límites es
-  `docs/chatbot_prompt.md`. El arranque resuelve la raíz del repo aunque
-  Streamlit se ejecute fuera de ella. Como el dataset no está montado, la UI
-  muestra la figura guardada de tres planos y no ofrece todavía navegación
-  axial.
+- `src/chatbot_app.py` incluye ejemplos guardados de Validation y un flujo de
+  inferencia 3D en vivo. Este permite escoger un volumen del Test preparado o
+  subir un T1 junto con una máscara cerebral alineada; usa el checkpoint
+  ResNet18 3D congelado, el preprocesamiento `zscore_clip` ajustado en Train,
+  el umbral fijo de Validation y Grad-CAM `layer3`. No utiliza etiquetas Test
+  para inferencia ni para responder, no calcula métricas ni ajusta parámetros.
+  Las cargas manuales se procesan localmente y sus copias temporales en disco
+  se eliminan tras inferencia; Streamlit conserva los bytes en la sesión hasta
+  que esta termina. No se verifica que pertenezcan a Test.
+  El chatbot recibe solo el resultado estructurado, notas curadas y el texto
+  del usuario; no ve la MRI ni el mapa visual. Se inicia con
+  `.venv/bin/streamlit run src/chatbot_app.py`; el modo guardado no necesita
+  datos ni checkpoint, pero el flujo en vivo sí. Guía: `docs/chatbot_prompt.md`;
+  preguntas sugeridas: `demo/demo_questions.txt`.
 - Se añadió un modo Ollama local opcional con fragmentos curados, citas
   permitidas, validación JSON y fallback determinista. El 2026-11-29 se instaló
   Ollama 0.40.19 en `~/.local/opt/ollama` (sin instalación de sistema por falta
@@ -259,12 +263,11 @@ de ejecutar los experimentos.
   presentación inicial por preferencia visual del usuario. Conviene permitir
   recorrer cortes y ofrecer vistas/capas alternativas; no implica que esa
   atribución sea más fiel ni que una captura represente todo el mapa 3D.
-- Próximo paso del chatbot: probar el modo LLM con preguntas variadas,
-  abstenciones, datos ausentes e intentos de prompt injection; revisar
-  respuestas y citas antes de cualquier demo. Seguir con ejemplos guardados
-  mientras el dataset no esté montado; al volver los volúmenes, ampliar
-  Validation y añadir mapas axiales navegables. No enviar MRI/IDs ni afirmar
-  anatomía a partir de Grad-CAM.
+- Próximo paso del chatbot: probar el flujo en vivo y el modo LLM con preguntas
+  variadas, abstenciones, datos ausentes e intentos de prompt injection;
+  revisar respuestas y citas antes de cualquier demo. No volver a usar Test
+  para selección ni métricas. No enviar MRI/IDs ni afirmar anatomía a partir
+  de Grad-CAM.
 - Hoja de ruta compartida para cerrar el baseline, implementar el chatbot y
   planificar atención/VLM sin reutilizar Test:
   `docs/ROADMAP.md`.

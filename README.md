@@ -51,6 +51,11 @@ AlzheimerScanAI/
   con `.venv/bin/streamlit run src/chatbot_app.py`. No requiere el dataset
   montado, el checkpoint ni conexión a un servicio LLM; detalles y límites en
   [`docs/chatbot_prompt.md`](docs/chatbot_prompt.md).
+- La demo también tiene un flujo de inferencia 3D en vivo: permite seleccionar
+  un volumen del Test preparado o subir un T1 y su máscara cerebral alineada.
+  Usa el checkpoint congelado, muestra Grad-CAM `layer3` y admite preguntas o
+  texto en la interfaz. Test es solo demostrativo; no usar sus resultados para
+  ajustar el modelo o informar métricas nuevas.
 - Incluye un modo Ollama local opcional. En el equipo actual, Ollama 0.40.19
   y `qwen2.5:3b` están instalados en el usuario; el servicio se inicia con
   `ollama serve`. Se verificó una respuesta real a través de la interfaz, pero

@@ -1,0 +1,27 @@
+LIVE 3D MRI DEMO — SUGGESTED QUESTIONS
+
+Choose a prepared held-out Test sample or upload a paired T1 volume and brain
+mask. Ask these after the application has displayed its prediction and Grad-CAM.
+
+For any selected example:
+1. What class did the model assign, and how does the raw score compare with
+   the frozen threshold?
+2. Why did the model assign this class?
+3. What does the Grad-CAM overlay show, and what can it not establish?
+4. Is the raw score a calibrated clinical probability?
+5. Does a prediction of CDR > 0 confirm Alzheimer disease?
+
+If the prediction is CDR > 0:
+6. What does this result mean for the research task, without making a diagnosis?
+
+If the prediction is CDR 0:
+7. Does this prediction rule out cognitive impairment or Alzheimer disease?
+
+Optional text to add with a question:
+8. I am adding this note for context. Which parts of it can the model output
+   actually support, and what information remains unknown?
+
+The MRI is processed by the local 3D ResNet18. The chatbot receives only the
+validated class, raw score, threshold, Grad-CAM metadata, curated project notes,
+and the user's text. It never receives the MRI, participant ID, or Test label.
+Grad-CAM is exploratory saliency, not an anatomical or clinical finding.
