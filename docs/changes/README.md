@@ -46,6 +46,19 @@ con una descripción detallada.
   Live 3D y render local de Test #1 inspeccionado en axial/coronal/sagital;
   endpoint Streamlit saludable. No se calcularon métricas.
 
+## 2026-12-10 — Evaluación de mejoras de explicación e incertidumbre
+
+- Se revisó la viabilidad de LayerCAM/Guided Grad-CAM, oclusión, cuantificación
+  regional, segmentación adicional, distribuciones de scores y TTA/MC Dropout.
+- Se confirmó que `aparc+aseg.mgz` ya existe para los 34 sujetos Test preparados
+  y contiene etiquetas entorrinales 1006/2006; evita necesitar otro segmentador
+  para esa cohorte, sujeto a validar alineamiento/calidad en la partición de
+  desarrollo antes de usarla.
+- Se documentó como propuesta (no implementada ni evaluada) priorizar
+  comparaciones de mapas y slices ROI en Validation, y considerar resúmenes
+  regionales/uncertainty solo con controles y lenguaje descriptivo. No se
+  generaron métricas ni se usó Test para decisiones del modelo.
+
 ## 2026-11-22 — Preferencia visual por layer3
 
 - Se registró la preferencia del usuario por Grad-CAM de `layer3` para la

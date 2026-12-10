@@ -235,6 +235,10 @@ de ejecutar los experimentos.
   inspección exploratoria, no porque el Grad-CAM haya demostrado que el modelo
   las use o que estén afectadas. Para enseñar una región pequeña, la vista
   selecciona cortes que sí atraviesan su segmentación `aseg`.
+- Las futuras mejoras de explicación deben compararse por estabilidad y
+  fidelidad, no solo por nitidez. No se debe presentar el porcentaje de CAM
+  dentro de una región como validación anatómica ni convertir el score sigmoid
+  actual en probabilidad o percentil poblacional.
 
 ## Pendiente
 
@@ -249,6 +253,13 @@ de ejecutar los experimentos.
   a generar los enlaces locales de `demo/subjects`; comprobar Ollama,
   `qwen2.5:3b` y Streamlit. La presentación incluye un flujo alternativo con
   carga manual y ejemplos guardados de Validation si Test no está disponible.
+- Propuesta aún no implementada para la siguiente mejora visual: aprovechar
+  `aparc+aseg.mgz` (presente en los 34 sujetos Test preparados e incluye labels
+  entorrinales 1006/2006), evaluar LayerCAM y oclusión 3D con casos fijos de
+  Validation, y luego explorar gráficos regionales y estimación de
+  incertidumbre. No reinstalar SynthSeg/FastSurfer salvo que falte una
+  segmentación para entradas manuales. Test ya consumido: no emplearlo para
+  escoger métodos, umbrales, calibración ni afirmaciones de rendimiento.
 - `src/chatbot_app.py` incluye ejemplos guardados de Validation y un flujo de
   inferencia 3D en vivo. Este permite escoger un volumen del Test preparado en
   `demo/subjects/subject_001`, etc., o subir un T1 junto con una máscara
