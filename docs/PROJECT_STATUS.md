@@ -193,6 +193,12 @@ de ejecutar los experimentos.
   experimento ni se añadieron métricas. La exportación generó nueve páginas y
   se revisaron visualmente. El texto visible de diapositivas y gráficos está
   en inglés; las notas de exposición están en español.
+- El 2026-12-10 se volvió a conectar la unidad externa y se regeneraron/verificaron
+  los enlaces locales de los 34 sujetos Test en `demo/subjects/subject_001`
+  a `subject_034`, incluidos `T1.mgz`, `brainmask.mgz` y `aseg.mgz`. La app
+  Streamlit se inició en `http://127.0.0.1:8501` para inspeccionar la
+  segmentación; los enlaces apuntan a la unidad externa y dejarán de funcionar
+  si se desmonta.
 
 ## Decisiones vigentes
 
@@ -255,11 +261,10 @@ de ejecutar los experimentos.
   datos ni checkpoint, pero el flujo en vivo sí. Guía: `docs/chatbot_prompt.md`;
   preguntas sugeridas: `demo/demo_questions.txt`; instrucciones y mapeo de
   carpetas: `demo/README.md`.
-- Durante la actualización del 2026-12-10, la unidad de datos externa no
-  estaba montada. Por tanto, las carpetas Test locales no pudieron verificarse
-  ni actualizar sus enlaces `aseg.mgz`; al volver a montar
-  `/run/media/luisinho/Datos/Data/images`, ejecutar de nuevo
-  `.venv/bin/python -m src.data.prepare_demo_subjects`.
+- Si se desmonta la unidad externa, los enlaces locales de `demo/subjects`
+  dejarán de resolver. Tras volver a montar `/run/media/luisinho/Datos/Data/images`,
+  comprobarlos o regenerarlos con `.venv/bin/python -m
+  src.data.prepare_demo_subjects`.
 - Se añadió un modo Ollama local opcional con fragmentos curados, citas
   permitidas, validación JSON y fallback determinista. El 2026-11-29 se instaló
   Ollama 0.40.19 en `~/.local/opt/ollama` (sin instalación de sistema por falta

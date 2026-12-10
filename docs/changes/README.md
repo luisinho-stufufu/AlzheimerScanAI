@@ -20,6 +20,17 @@ con una descripción detallada.
   inspección visual de las nueve diapositivas, comprobación del texto extraído
   y revisión visual de los valores del gráfico.
 
+## 2026-12-10 — Reanudación de demo con disco externo
+
+- Se verificó el montaje de `/run/media/luisinho/Datos/Data/images` y se
+  regeneraron/verificaron los enlaces locales a los 34 sujetos Test, cada uno
+  con T1, brainmask y FreeSurfer `aseg.mgz`. Los datos permanecen en el disco;
+  no se copian al repositorio.
+- Se inició la app local en `http://127.0.0.1:8501` y su endpoint de salud
+  respondió `ok`. No se ejecutó una nueva inferencia ni se generaron métricas.
+- Actualizado `docs/PROJECT_STATUS.md` con el estado del disco, los enlaces y
+  el servidor local.
+
 ## 2026-11-22 — Preferencia visual por layer3
 
 - Se registró la preferencia del usuario por Grad-CAM de `layer3` para la
