@@ -210,10 +210,32 @@ de ejecutar los experimentos.
   contexto de scores frente a Validation y variabilidad por MC Dropout. Se
   reutilizan `aseg.mgz` y `aparc+aseg.mgz` disponibles; no se añadió otro
   segmentador ni se reentrenó el clasificador.
-- Pasaron 51 tests y AppTest recorrió inferencia, LayerCAM, Guided Grad-CAM,
-  oclusión, MC Dropout y contexto de Validation sin excepciones. El smoke test
-  de los métodos con datos de Validation también funcionó. No se obtuvieron
-  métricas nuevas ni se usó Test para seleccionar métodos.
+- Se añadió el candidato experimental `ViT3D` (MONAI, entrenamiento desde
+  cero) a la fábrica de redes, entrenamiento, validación cruzada agrupada y
+  evaluación. El ResNet18 sigue siendo el modelo congelado de la demo en vivo;
+  no se seleccionará ViT sin comparación en Train/Validation.
+- Primera CV agrupada de ViT3D solo con Train: un model seed, tres folds,
+  AUC ROC media máxima `0.71282` (época 1; folds `0.76100/0.65396/0.72350`),
+  frente al último epoch `0.65141`. Es un resultado exploratorio de un seed,
+  menor que la referencia histórica ResNet18 `0.76847` en CV; no es evidencia
+  suficiente para comparar arquitecturas ni seleccionar un modelo. No se usó
+  Validation oficial ni Test. Configuración y artefactos:
+  `docs/experiments/006_vit3d_candidate_2026-12-10.md`.
+- El modo Qwen ahora usa una base local allowlisted con búsqueda BM25 y
+  expansión de sinónimos español/inglés. Qwen solo selecciona citas literales;
+  el adaptador valida que cada cita exista exactamente en una fuente recuperada
+  y la app construye la respuesta. Si Qwen se abstiene, se muestran solo los
+  extractos; respuestas inválidas van al fallback determinista.
+- Pasaron 60 tests, incluyendo rutas de entrenamiento/evaluación de ViT3D,
+  ranking RAG bilingüe, rechazo de citas no literales, abstención y validación
+  de entradas ROI. AppTest anterior recorrió inferencia, LayerCAM, Guided
+  Grad-CAM, oclusión, MC Dropout y contexto Validation. No se usó Test para
+  escoger explicación ni arquitectura.
+- Un smoke test con Qwen local seleccionó citas exactas para clase/score, ROI,
+  límites de Grad-CAM y descripción de ViT3D; también se observó abstención en
+  preguntas sin respuesta directa. Tests verifican que la abstención muestre
+  solo los extractos recuperados y que una pregunta sin fuente no llame a
+  Ollama.
 
 ## Decisiones vigentes
 
@@ -260,6 +282,13 @@ de ejecutar los experimentos.
   es descriptivo y no demuestra relevancia anatómica. Las parcellations
   FreeSurfer existentes se reutilizan; la inferencia manual solo puede mostrar
   esos contornos cuando se aporta una máscara alineada.
+- ViT3D es un candidato from-scratch y no reemplaza el ResNet18 congelado. La
+  selección de una arquitectura nueva requiere evaluación agrupada por sujeto
+  y comparación en Validation; Test permanece fuera de esa decisión.
+- El RAG usa extractos revisados, BM25, expansión bilingüe y citas exactas,
+  sin embeddings o búsqueda remota. La salida extractiva y las validaciones
+  reducen el riesgo de alucinación, pero no garantizan pertinencia perfecta ni
+  verdad de las fuentes.
 
 ## Pendiente
 
@@ -275,6 +304,14 @@ de ejecutar los experimentos.
   a generar los enlaces locales de `demo/subjects`; comprobar Ollama,
   `qwen2.5:3b` y Streamlit. La presentación incluye un flujo alternativo con
   carga manual y ejemplos guardados de Validation si Test no está disponible.
+- Completar la comparación exploratoria de ViT3D con más de una semilla y
+  revisar el checkpoint/curva de Validation antes de considerar cualquier
+  promoción. Si se promoviera, faltaría implementar una explicación adecuada
+  al transformer; el Grad-CAM actual y la inferencia en vivo solo soportan
+  ResNet18.
+- Evaluar cobertura, pertinencia de citas, abstenciones e intentos de prompt
+  injection del RAG con un conjunto fijo de preguntas revisadas por persona.
+  No describir el chatbot como libre de alucinaciones.
 - `src/chatbot_app.py` incluye ejemplos guardados de Validation y un flujo de
   inferencia 3D en vivo. Este permite escoger un volumen del Test preparado en
   `demo/subjects/subject_001`, etc., o subir un T1 junto con una máscara
@@ -296,9 +333,11 @@ de ejecutar los experimentos.
   Las cargas manuales se procesan localmente y sus copias temporales en disco
   se eliminan tras inferencia; Streamlit conserva los bytes en la sesión hasta
   que esta termina. No se verifica que pertenezcan a Test.
-  El chatbot recibe solo el resultado estructurado, notas curadas y el texto
-  del usuario; no ve la MRI, la segmentación ni el mapa visual, solo el resumen
-  numérico regional si está disponible. Se inicia con
+  el chatbot recibe solo el resultado estructurado, fragmentos recuperados y el
+  texto del usuario; no ve la MRI, la segmentación ni el mapa visual, solo el
+  resumen numérico regional si está disponible. En modo local, Qwen selecciona
+  extractos exactos de una base curada; la aplicación valida y cita las fuentes
+  o muestra los extractos recuperados si Qwen se abstiene. Se inicia con
   `.venv/bin/streamlit run src/chatbot_app.py`; el modo guardado no necesita
   datos ni checkpoint, pero el flujo en vivo sí. Guía: `docs/chatbot_prompt.md`;
   preguntas sugeridas: `demo/demo_questions.txt`; instrucciones y mapeo de

@@ -4,6 +4,29 @@ Registra aquí cada cambio relevante, idealmente con fecha, objetivo, archivos
 afectados y validación realizada. Para cambios grandes, crea un archivo propio
 con una descripción detallada.
 
+## 2026-12-10 — ViT3D experimental y RAG extractivo local
+
+- Se añadió `ViT3D`, un MONAI ViT 3D pequeño inicializado desde cero (patches
+  16³, cuatro bloques transformer, sin pesos preentrenados), al pipeline de
+  entrenamiento, CV agrupada y evaluación. ResNet18 sigue siendo el modelo
+  congelado de la demo; el candidato solo se compara dentro de Train y no usa
+  Test para decidir.
+- Se reemplazó el solapamiento simple de tokens del chatbot por BM25 local con
+  aliases bilingües y una base allowlisted de extractos revisados. Qwen puede
+  seleccionar citas exactas, no redactar texto libre; el código verifica
+  fuente y substring, construye las referencias y muestra extractos al
+  abstenerse. La salida inválida usa el fallback determinista.
+- Se añadió `demo/rag_eval_questions.txt` con casos de cobertura, respuesta
+  basada en el resultado, falta de evidencia e inyección de prompt. Estos son
+  smoke checks y no garantizan cero alucinaciones.
+- Se ejecutó una sola CV 3-fold de ViT3D dentro de Train: AUC ROC media máxima
+  `0.71282` en época 1. Es exploratoria, de un seed y no usa Validation oficial
+  ni Test. El registro reproducible está en
+  `docs/experiments/006_vit3d_candidate_2026-12-10.md`.
+- Validación: 60 tests, compilación Python y `git diff --check`; smoke test con
+  Qwen local para citas de score/clase, ROI, límites Grad-CAM y candidato
+  ViT3D.
+
 ## 2026-12-10 — Métodos de explicación y contexto para inferencia 3D
 
 - Se añadieron LayerCAM, Guided Grad-CAM, sensibilidad por oclusión 3D y

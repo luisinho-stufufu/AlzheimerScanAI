@@ -41,3 +41,6 @@ The MRI files are not copied into the repository or uploaded to GitHub. The
 generated `demo/subjects/` directory is Git-ignored; rerun the command if the
 dataset mount or prepared Test split changes. Test examples are for
 demonstration only, not for model selection, threshold tuning, or new metrics.
+Local Qwen retrieval questions and expected evidence are listed in
+`demo/rag_eval_questions.txt`; they are smoke checks, not a guarantee of
+hallucination-free or clinically valid answers.

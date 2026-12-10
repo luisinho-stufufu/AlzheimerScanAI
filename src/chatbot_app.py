@@ -226,7 +226,10 @@ def render_chat(result: ModelResult, history_key: str, reset_token: str) -> None
         )
         st.caption(
             "Ollama must be running on this computer at 127.0.0.1:11434. "
-            "Clinical/diagnostic questions always use a fixed safety response."
+            "Clinical/diagnostic questions always use a fixed safety response. "
+            "Qwen selects exact quotes from curated sources; abstentions show "
+            "those excerpts only, and invalid output uses the deterministic "
+            "fallback. Source quotations are currently in English."
         )
 
     fallback_notice_key = f"{history_key}_fallback_notice"
@@ -243,7 +246,7 @@ def render_chat(result: ModelResult, history_key: str, reset_token: str) -> None
         placeholder="For example: Why did the model assign this class?",
         help=(
             "Ask a question or paste a short note and say what you want explained. "
-            "Use the local LLM mode for a response grounded in the model result."
+            "Local LLM mode returns verified quotations from relevant sources."
         ),
     )
     if st.button("Ask about this result", key=f"{history_key}_submit"):
@@ -264,11 +267,16 @@ def render_chat(result: ModelResult, history_key: str, reset_token: str) -> None
                     model_name=llm_model_name,
                 )
                 answer = grounded_answer.answer
-                st.session_state[fallback_notice_key] = None
+                st.session_state[fallback_notice_key] = (
+                    "Qwen abstained on a direct answer; showing the retrieved "
+                    "source excerpts instead."
+                    if grounded_answer.abstained
+                    else None
+                )
             except (RuntimeError, ValueError) as exc:
                 answer = explain_question(question, result)
                 st.session_state[fallback_notice_key] = (
-                    f"Local LLM unavailable or response rejected ({exc}). "
+                    f"Local LLM could not provide validated evidence ({exc}). "
                     "Showing the deterministic fallback."
                 )
         st.session_state[history_key].extend(

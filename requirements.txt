@@ -6,6 +6,7 @@ matplotlib
 openpyxl
 nibabel
 monai
+einops
 scikit-image
 scikit-learn
 captum

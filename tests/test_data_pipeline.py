@@ -369,7 +369,7 @@ class FinalTrainingAugmentationTests(unittest.TestCase):
                 patch("src.models.train.SubjectMRIDataset", SyntheticDataset),
                 patch(
                     "src.models.train.create_model",
-                    side_effect=lambda *_: torch.nn.Linear(1, 1),
+                    side_effect=lambda *_, **__: torch.nn.Linear(1, 1),
                 ),
             ):
                 checkpoint_path = run_training(args)
@@ -475,7 +475,7 @@ class CrossValidationSmokeTests(unittest.TestCase):
                 patch("src.models.cross_validation.SubjectMRIDataset", SyntheticDataset),
                 patch(
                     "src.models.cross_validation.create_model",
-                    side_effect=lambda *_: torch.nn.Linear(1, 1),
+                    side_effect=lambda *_, **__: torch.nn.Linear(1, 1),
                 ) as create_model,
             ):
                 run_dir = run_cross_validation(args)

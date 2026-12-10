@@ -247,7 +247,9 @@ def run_cross_validation(args: argparse.Namespace) -> Path:
             pin_memory=device.type == "cuda",
         )
         set_seed(model_seed + fold_index)
-        model = create_model(model_name, dropout).to(device)
+        model = create_model(
+            model_name, dropout, input_size=args.input_size
+        ).to(device)
         pos_weight = torch.tensor([negatives / positives], device=device)
         criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight)
         optimizer = make_optimizer(

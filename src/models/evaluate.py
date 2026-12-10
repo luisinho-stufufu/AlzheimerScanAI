@@ -80,7 +80,11 @@ def evaluate(
         pin_memory=torch.cuda.is_available(),
     )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = create_model(checkpoint["model_name"], float(checkpoint["dropout"]))
+    model = create_model(
+        checkpoint["model_name"],
+        float(checkpoint["dropout"]),
+        input_size=int(checkpoint["input_size"]),
+    )
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device).eval()
 

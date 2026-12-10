@@ -321,7 +321,7 @@ def run_training(args: argparse.Namespace) -> Path:
         num_workers=0,
         pin_memory=device.type == "cuda",
     )
-    model = create_model(model_name, dropout).to(device)
+    model = create_model(model_name, dropout, input_size=args.input_size).to(device)
     pos_weight = torch.tensor([negatives / positives], dtype=torch.float32, device=device)
     criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
     optimizer = make_optimizer(

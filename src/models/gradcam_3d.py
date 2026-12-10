@@ -298,6 +298,8 @@ def generate_gradcam(
     if not np.isfinite(threshold) or not 0 <= threshold <= 1:
         raise ValueError("Decision threshold must be finite and lie in [0, 1].")
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    if checkpoint.get("model_name") != "ResNet18":
+        raise ValueError("3D Grad-CAM comparison currently supports ResNet18 only.")
     preprocessing = PreprocessingConfig(**checkpoint["preprocessing"])
     if preprocessing.fit_split != "train":
         raise ValueError("Checkpoint preprocessing parameters were not fitted on Train.")
@@ -306,7 +308,11 @@ def generate_gradcam(
     input_size = int(checkpoint["input_size"])
     dataset = SubjectMRIDataset(records, preprocessing, input_size=input_size)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = create_model(checkpoint["model_name"], float(checkpoint["dropout"]))
+    model = create_model(
+        checkpoint["model_name"],
+        float(checkpoint["dropout"]),
+        input_size=input_size,
+    )
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device).eval()
 
