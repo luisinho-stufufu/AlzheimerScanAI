@@ -50,6 +50,11 @@ def prepare_subject_links(
             raise FileNotFoundError(f"Test T1 volume is missing: {image_source}")
         if not mask_source.is_file():
             raise FileNotFoundError(f"Paired Test brain mask is missing: {mask_source}")
+        segmentation_source = image_source.with_name("aseg.mgz")
+        if not segmentation_source.is_file():
+            raise FileNotFoundError(
+                f"FreeSurfer aseg segmentation is missing: {segmentation_source}"
+            )
 
         subject_dir = output_dir / f"subject_{index:03d}"
         if subject_dir.is_symlink():
@@ -58,6 +63,7 @@ def prepare_subject_links(
         for filename, source in (
             ("T1.mgz", image_source),
             ("brainmask.mgz", mask_source.resolve(strict=True)),
+            ("aseg.mgz", segmentation_source.resolve(strict=True)),
         ):
             link_path = subject_dir / filename
             if link_path.is_symlink():

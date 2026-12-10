@@ -8,8 +8,11 @@ import numpy as np
 from src.data.mri_volumes import MRIVolume
 from src.data.preprocessing import PreprocessingConfig
 from src.models.live_inference import (
+    load_aligned_segmentation,
     load_uploaded_mri_pair,
+    load_uploaded_segmentation,
     preprocess_mri_for_model,
+    summarize_roi_attribution,
     uploaded_image_suffix,
 )
 
@@ -79,6 +82,55 @@ class LiveInferenceTests(unittest.TestCase):
 
         self.assertEqual(loaded.volume.shape, (8, 8, 8))
         self.assertEqual(int(loaded.brain_mask.sum()), int(mask.sum()))
+
+    def test_segmentation_must_share_the_canonical_mri_grid(self) -> None:
+        volume = np.ones((8, 8, 8), dtype=np.float32)
+        mask = np.ones((8, 8, 8), dtype=bool)
+        reference = MRIVolume(
+            volume=volume,
+            brain_mask=mask,
+            affine=np.eye(4),
+            voxel_size_mm=(1.0, 1.0, 1.0),
+            original_orientation="RAS",
+        )
+        labels = np.zeros((8, 8, 8), dtype=np.int16)
+        labels[2:4, 2:4, 2:4] = 17
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "aseg.nii.gz"
+            nib.save(nib.Nifti1Image(labels, np.eye(4)), path)
+            aligned = load_aligned_segmentation(path, reference)
+            self.assertEqual(aligned.dtype, np.int32)
+            self.assertEqual(int(np.count_nonzero(aligned == 17)), 8)
+            uploaded = load_uploaded_segmentation(
+                path.name,
+                path.read_bytes(),
+                reference,
+            )
+            np.testing.assert_array_equal(uploaded, aligned)
+
+            shifted_affine = np.eye(4)
+            shifted_affine[0, 3] = 2.0
+            nib.save(nib.Nifti1Image(labels, shifted_affine), path)
+            with self.assertRaisesRegex(ValueError, "not aligned"):
+                load_aligned_segmentation(path, reference)
+
+    def test_regional_summary_aggregates_known_aseg_labels(self) -> None:
+        cam = np.zeros((4, 4, 4), dtype=np.float32)
+        segmentation = np.zeros((4, 4, 4), dtype=np.int16)
+        segmentation[0, :, :] = 17
+        segmentation[1, :, :] = 53
+        segmentation[2, :, :] = 18
+        cam[segmentation == 17] = 0.2
+        cam[segmentation == 53] = 0.4
+        cam[segmentation == 18] = 0.8
+
+        summary = summarize_roi_attribution(cam, segmentation)
+
+        self.assertEqual(summary[0].structure, "Amygdala")
+        self.assertAlmostEqual(summary[0].mean_normalized_gradcam, 0.8)
+        hippocampus = next(item for item in summary if item.structure == "Hippocampus")
+        self.assertEqual(hippocampus.voxel_count, 32)
+        self.assertAlmostEqual(hippocampus.mean_normalized_gradcam, 0.3)
 
 
 if __name__ == "__main__":

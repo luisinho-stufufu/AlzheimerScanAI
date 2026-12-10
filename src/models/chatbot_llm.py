@@ -38,6 +38,9 @@ Rules:
 - A raw sigmoid score is not a calibrated clinical probability.
 - Grad-CAM is exploratory saliency, not a lesion map, causal explanation, or
   proof of an affected region. Upsampling adds no spatial detail.
+- A supplied regional Grad-CAM mean is only a descriptive aggregation over a
+  FreeSurfer segmentation label. It does not show abnormality, causality,
+  clinical importance, or segmentation accuracy.
 - Do not claim to have seen an MRI. The MRI and participant identifier are not
   provided to you.
 - If the requested fact is not supported by MODEL_RESULT or a source excerpt,
@@ -72,7 +75,7 @@ def _validated_result_payload(result: ModelResult) -> dict[str, int | float | st
         raise ValueError("Predicted label does not match the score and threshold.")
     if result.gradcam_layer not in ("layer2", "layer3", "layer4"):
         raise ValueError("Grad-CAM layer is not supported.")
-    return {
+    payload: dict[str, object] = {
         "task": "CDR 0 vs CDR > 0",
         "predicted_class": "CDR > 0" if result.predicted_label else "CDR 0",
         "raw_sigmoid_score_cdr_gt_0": round(result.score_cdr_gt_0, 6),
@@ -84,6 +87,27 @@ def _validated_result_payload(result: ModelResult) -> dict[str, int | float | st
             "interpretation": "exploratory_saliency_only",
         },
     }
+    if result.roi_attributions:
+        roi_summary = []
+        for attribution in result.roi_attributions:
+            if (
+                not attribution.structure.strip()
+                or attribution.voxel_count <= 0
+                or not math.isfinite(attribution.mean_normalized_gradcam)
+                or not 0 <= attribution.mean_normalized_gradcam <= 1
+            ):
+                raise ValueError("Regional Grad-CAM summary contains invalid values.")
+            roi_summary.append(
+                {
+                    "structure": attribution.structure,
+                    "voxel_count": attribution.voxel_count,
+                    "mean_normalized_gradcam": round(
+                        attribution.mean_normalized_gradcam, 6
+                    ),
+                }
+            )
+        payload["regional_gradcam_summary"] = roi_summary
+    return payload
 
 
 def _build_user_message(

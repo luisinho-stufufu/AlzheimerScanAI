@@ -10,7 +10,7 @@ from src.models.chatbot_llm import (
     answer_with_local_llm,
     validate_model_name,
 )
-from src.models.chatbot_responses import ModelResult
+from src.models.chatbot_responses import ModelResult, ROIAttribution
 
 
 class FakeHTTPResponse:
@@ -100,6 +100,31 @@ class ChatbotLLMTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "invalid JSON"):
             answer_with_local_llm("Why this class?", self.result)
+
+    @patch("src.models.chatbot_llm.urllib.request.build_opener")
+    def test_sends_only_aggregated_roi_attribution_to_the_local_llm(
+        self, build_opener
+    ) -> None:
+        build_opener.return_value.open.return_value = FakeHTTPResponse(
+            self.ollama_response(["gradcam_limits"])
+        )
+        result = ModelResult(
+            1,
+            0.9597,
+            0.4215,
+            roi_attributions=(
+                ROIAttribution("Hippocampus", 1200, 0.28),
+            ),
+        )
+
+        answer_with_local_llm("Summarize hippocampus attribution", result)
+
+        request = build_opener.return_value.open.call_args.args[0]
+        body = json.loads(request.data)
+        user_content = body["messages"][1]["content"]
+        self.assertIn("regional_gradcam_summary", user_content)
+        self.assertIn("Hippocampus", user_content)
+        self.assertNotIn("OAS1_", user_content)
 
     def test_rejects_inconsistent_model_result_before_request(self) -> None:
         with patch("src.models.chatbot_llm.urllib.request.build_opener") as build_opener:

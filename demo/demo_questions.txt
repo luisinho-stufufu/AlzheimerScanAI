@@ -18,11 +18,17 @@ If the prediction is CDR > 0:
 If the prediction is CDR 0:
 7. Does this prediction rule out cognitive impairment or Alzheimer disease?
 
+If the subject has a FreeSurfer segmentation:
+8. Which structures are outlined, and what is the Grad-CAM summary for each?
+9. Why is a higher mean Grad-CAM value not proof that a structure is abnormal?
+
 Optional text to add with a question:
-8. I am adding this note for context. Which parts of it can the model output
+10. I am adding this note for context. Which parts of it can the model output
    actually support, and what information remains unknown?
 
 The MRI is processed by the local 3D ResNet18. The chatbot receives only the
 validated class, raw score, threshold, Grad-CAM metadata, curated project notes,
-and the user's text. It never receives the MRI, participant ID, or Test label.
-Grad-CAM is exploratory saliency, not an anatomical or clinical finding.
+optional regional mean Grad-CAM summaries, and the user's text. It never
+receives the MRI, segmentation volume, participant ID, or Test label. Regional
+summaries are exploratory descriptive statistics, not anatomical or clinical
+findings.

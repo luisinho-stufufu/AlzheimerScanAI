@@ -6,6 +6,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import nibabel as nib
 import numpy as np
 import torch
 import torch.nn.functional as functional
@@ -13,7 +14,7 @@ from torch import nn
 
 from src.data.mri_volumes import MRIVolume, PROJECT_ROOT, load_mri_pair, load_split_records
 from src.data.preprocessing import PreprocessingConfig, apply_preprocessing
-from src.models.chatbot_responses import ModelResult
+from src.models.chatbot_responses import ModelResult, ROIAttribution
 from src.models.gradcam_3d import (
     central_brain_slices,
     compute_gradcam,
@@ -32,6 +33,22 @@ DEMO_SUBJECTS_DIR = PROJECT_ROOT / "demo/subjects"
 FROZEN_THRESHOLD = 0.42147454619407654
 DEFAULT_GRADCAM_LAYER = "layer3"
 SUPPORTED_MRI_SUFFIXES = (".nii.gz", ".nii", ".mgz")
+REGION_LABELS = {
+    "Lateral ventricles": (4, 43),
+    "Inferior lateral ventricles": (5, 44),
+    "Thalamus": (10, 49),
+    "Caudate": (11, 50),
+    "Putamen": (12, 51),
+    "Pallidum": (13, 52),
+    "Hippocampus": (17, 53),
+    "Amygdala": (18, 54),
+    "Nucleus accumbens": (26, 58),
+}
+DISPLAY_REGION_LABELS = {
+    "Lateral ventricles": REGION_LABELS["Lateral ventricles"],
+    "Hippocampus": REGION_LABELS["Hippocampus"],
+    "Amygdala": REGION_LABELS["Amygdala"],
+}
 
 
 @dataclass(frozen=True)
@@ -50,6 +67,7 @@ class LiveInferenceResult:
     brain_mask: np.ndarray
     gradcam: np.ndarray
     feature_map_shape: tuple[int, int, int]
+    segmentation: np.ndarray | None = None
 
 
 def load_demo_classifier(
@@ -107,12 +125,19 @@ def load_test_mri_paths() -> tuple[Path, ...]:
             )
         mri_path = subject_dir / "T1.mgz"
         mask_path = subject_dir / "brainmask.mgz"
+        segmentation_path = subject_dir / "aseg.mgz"
         expected_mri = (PROJECT_ROOT / record.source_image_path).resolve(strict=True)
         expected_mask = expected_mri.with_name("brainmask.mgz").resolve(strict=True)
+        expected_segmentation = expected_mri.with_name("aseg.mgz").resolve(strict=True)
         if not mri_path.is_file() or mri_path.resolve(strict=True) != expected_mri:
             raise ValueError(f"Demo subject #{index} does not match the Test manifest.")
         if not mask_path.is_file() or mask_path.resolve(strict=True) != expected_mask:
             raise ValueError(f"Demo subject #{index} has a mismatched brain mask.")
+        if (
+            not segmentation_path.is_file()
+            or segmentation_path.resolve(strict=True) != expected_segmentation
+        ):
+            raise ValueError(f"Demo subject #{index} has a mismatched aseg segmentation.")
         paths.append(mri_path)
     return tuple(paths)
 
@@ -141,6 +166,71 @@ def load_uploaded_mri_pair(
         mri_path.write_bytes(mri_bytes)
         mask_path.write_bytes(mask_bytes)
         return load_mri_pair(mri_path, mask_path)
+
+
+def load_aligned_segmentation(
+    segmentation_path: Path,
+    reference_mri: MRIVolume,
+) -> np.ndarray:
+    if not segmentation_path.is_file():
+        raise FileNotFoundError(f"Anatomical segmentation is missing: {segmentation_path}")
+    image = nib.as_closest_canonical(nib.load(str(segmentation_path)))
+    if len(image.shape) != 3 or tuple(image.shape) != tuple(reference_mri.volume.shape):
+        raise ValueError("Anatomical segmentation must match the T1 MRI's 3D voxel grid.")
+    if not np.allclose(image.affine, reference_mri.affine, atol=1e-4):
+        raise ValueError("Anatomical segmentation is not aligned with the T1 MRI.")
+    values = np.asarray(image.dataobj, dtype=np.float32)
+    if not np.all(np.isfinite(values)):
+        raise ValueError("Anatomical segmentation contains non-finite labels.")
+    rounded = np.rint(values)
+    if not np.allclose(values, rounded, atol=1e-4):
+        raise ValueError("Anatomical segmentation must contain integer label IDs.")
+    return rounded.astype(np.int32, copy=False)
+
+
+def load_uploaded_segmentation(
+    filename: str,
+    contents: bytes,
+    reference_mri: MRIVolume,
+) -> np.ndarray:
+    if not contents:
+        raise ValueError("The uploaded anatomical segmentation is empty.")
+    suffix = uploaded_image_suffix(filename)
+    with tempfile.TemporaryDirectory(prefix="alzheimer-segmentation-") as directory:
+        path = Path(directory) / f"aseg{suffix}"
+        path.write_bytes(contents)
+        return load_aligned_segmentation(path, reference_mri)
+
+
+def summarize_roi_attribution(
+    gradcam: np.ndarray,
+    segmentation: np.ndarray,
+) -> tuple[ROIAttribution, ...]:
+    if gradcam.ndim != 3 or segmentation.shape != gradcam.shape:
+        raise ValueError("Grad-CAM and anatomical segmentation must share a 3D grid.")
+    if not np.all(np.isfinite(gradcam)):
+        raise ValueError("Grad-CAM contains non-finite values.")
+    if not np.issubdtype(segmentation.dtype, np.integer):
+        raise ValueError("Anatomical segmentation labels must be integers.")
+    summary = []
+    for structure, label_ids in REGION_LABELS.items():
+        region = np.isin(segmentation, label_ids)
+        voxel_count = int(region.sum())
+        if voxel_count:
+            mean_value = float(np.mean(gradcam[region], dtype=np.float64))
+            summary.append(
+                ROIAttribution(
+                    structure=structure,
+                    voxel_count=voxel_count,
+                    mean_normalized_gradcam=mean_value,
+                )
+            )
+    return tuple(
+        sorted(
+            summary,
+            key=lambda item: (-item.mean_normalized_gradcam, item.structure),
+        )
+    )
 
 
 def preprocess_mri_for_model(
@@ -172,7 +262,13 @@ def infer_with_gradcam(
     classifier: DemoClassifier,
     mri: MRIVolume,
     target_layer: str = DEFAULT_GRADCAM_LAYER,
+    segmentation: np.ndarray | None = None,
 ) -> LiveInferenceResult:
+    if segmentation is not None and (
+        segmentation.shape != mri.volume.shape
+        or not np.issubdtype(segmentation.dtype, np.integer)
+    ):
+        raise ValueError("Anatomical segmentation must be integer-labeled and MRI-aligned.")
     volume, model_mask = preprocess_mri_for_model(
         mri, classifier.preprocessing, classifier.input_size
     )
@@ -187,22 +283,33 @@ def infer_with_gradcam(
             target_layer,
         )
     native_cam = upsample_gradcam(cam, tuple(mri.volume.shape), mri.brain_mask)
+    roi_attributions = (
+        summarize_roi_attribution(native_cam, segmentation)
+        if segmentation is not None
+        else ()
+    )
     return LiveInferenceResult(
         model_result=ModelResult(
             predicted_label=int(predicted_positive),
             score_cdr_gt_0=score,
             threshold=FROZEN_THRESHOLD,
             gradcam_layer=target_layer,
+            roi_attributions=roi_attributions,
         ),
         display_volume=display_image(mri.volume, mri.brain_mask),
         brain_mask=mri.brain_mask,
         gradcam=native_cam,
         feature_map_shape=feature_map_shape,
+        segmentation=segmentation,
     )
 
 
-def create_gradcam_figure(result: LiveInferenceResult):
+def create_gradcam_figure(
+    result: LiveInferenceResult,
+    outline_structures: tuple[str, ...] = ("Hippocampus", "Amygdala"),
+):
     import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
 
     image = result.display_volume
     heatmap = result.gradcam
@@ -212,14 +319,43 @@ def create_gradcam_figure(result: LiveInferenceResult):
         ("Coronal", image[:, y_index, :].T, heatmap[:, y_index, :].T),
         ("Sagittal", image[x_index, :, :].T, heatmap[x_index, :, :].T),
     )
+    segmentation_views = None
+    if result.segmentation is not None:
+        segmentation_views = (
+            result.segmentation[:, :, z_index].T,
+            result.segmentation[:, y_index, :].T,
+            result.segmentation[x_index, :, :].T,
+        )
     predicted_class = (
         "CDR > 0" if result.model_result.predicted_label else "CDR 0"
     )
     figure, axes = plt.subplots(1, 3, figsize=(13, 5))
-    for axis, (plane, anatomy, attribution) in zip(axes, views, strict=True):
+    outline_colors = {
+        "Lateral ventricles": "#00ffff",
+        "Hippocampus": "#00ff66",
+        "Amygdala": "#ff66ff",
+    }
+    for index, (axis, (plane, anatomy, attribution)) in enumerate(
+        zip(axes, views, strict=True)
+    ):
         axis.imshow(anatomy, cmap="gray", origin="lower", vmin=0, vmax=1)
         overlay = np.ma.masked_where(attribution < 0.15, attribution)
         axis.imshow(overlay, cmap="jet", alpha=0.45, origin="lower", vmin=0, vmax=1)
+        if segmentation_views is not None:
+            segmentation_plane = segmentation_views[index]
+            for structure in outline_structures:
+                label_ids = DISPLAY_REGION_LABELS.get(structure)
+                if label_ids is None:
+                    continue
+                region = np.isin(segmentation_plane, label_ids)
+                if region.any():
+                    axis.contour(
+                        region.astype(np.uint8),
+                        levels=[0.5],
+                        colors=[outline_colors[structure]],
+                        linewidths=0.8,
+                        origin="lower",
+                    )
         axis.set_title(plane)
         axis.axis("off")
     figure.suptitle(
@@ -229,20 +365,40 @@ def create_gradcam_figure(result: LiveInferenceResult):
         f"Threshold: {result.model_result.threshold:.3f}",
         y=0.98,
     )
-    figure.subplots_adjust(top=0.82, bottom=0.23, wspace=0.04)
+    figure.subplots_adjust(top=0.82, bottom=0.29, wspace=0.04)
     figure.colorbar(
         plt.cm.ScalarMappable(norm=plt.Normalize(0, 1), cmap="jet"),
         ax=axes,
         orientation="horizontal",
         fraction=0.045,
-        pad=0.08,
+        pad=0.1,
         label="Normalized Grad-CAM saliency",
     )
+    if result.segmentation is not None:
+        handles = [
+            Line2D(
+                [0],
+                [0],
+                color=outline_colors[structure],
+                lw=1.5,
+                label=f"{structure} boundary",
+            )
+            for structure in outline_structures
+            if structure in DISPLAY_REGION_LABELS
+        ]
+        if handles:
+            figure.legend(
+                handles=handles,
+                loc="lower center",
+                ncol=len(handles),
+                frameon=False,
+                bbox_to_anchor=(0.5, 0.09),
+            )
     figure.text(
         0.5,
         0.025,
-        "Research use only; CDR is not an Alzheimer diagnosis. "
-        "Saliency is exploratory, not clinical localization.",
+        "Regional outlines provide anatomical context only; Grad-CAM is "
+        "exploratory saliency, not clinical localization.",
         ha="center",
         fontsize=9,
     )

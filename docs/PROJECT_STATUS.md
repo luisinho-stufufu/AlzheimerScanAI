@@ -1,6 +1,6 @@
 # Estado compartido del proyecto
 
-Última actualización: 2026-11-29.
+Última actualización: 2026-12-10.
 
 Actualizar este archivo al cerrar cada tarea relevante, junto con
 `docs/changes/README.md`. Los resultados de modelos solo se registran después
@@ -226,17 +226,26 @@ de ejecutar los experimentos.
   Git. Se generan con `.venv/bin/python -m src.data.prepare_demo_subjects`.
   Usa el checkpoint
   ResNet18 3D congelado, el preprocesamiento `zscore_clip` ajustado en Train,
-  el umbral fijo de Validation y Grad-CAM `layer3`. No utiliza etiquetas Test
-  para inferencia ni para responder, no calcula métricas ni ajusta parámetros.
+  el umbral fijo de Validation, Grad-CAM `layer3` y la segmentación FreeSurfer
+  `aseg.mgz`. Si está alineada, muestra contornos seleccionables de hipocampo,
+  amígdala y ventrículos laterales, además de un promedio descriptivo de CAM
+  por estructura identificada. No utiliza etiquetas Test para inferencia ni
+  para responder, no calcula métricas ni ajusta parámetros.
   Las cargas manuales se procesan localmente y sus copias temporales en disco
   se eliminan tras inferencia; Streamlit conserva los bytes en la sesión hasta
   que esta termina. No se verifica que pertenezcan a Test.
   El chatbot recibe solo el resultado estructurado, notas curadas y el texto
-  del usuario; no ve la MRI ni el mapa visual. Se inicia con
+  del usuario; no ve la MRI, la segmentación ni el mapa visual, solo el resumen
+  numérico regional si está disponible. Se inicia con
   `.venv/bin/streamlit run src/chatbot_app.py`; el modo guardado no necesita
   datos ni checkpoint, pero el flujo en vivo sí. Guía: `docs/chatbot_prompt.md`;
   preguntas sugeridas: `demo/demo_questions.txt`; instrucciones y mapeo de
   carpetas: `demo/README.md`.
+- Durante la actualización del 2026-12-10, la unidad de datos externa no
+  estaba montada. Por tanto, las carpetas Test locales no pudieron verificarse
+  ni actualizar sus enlaces `aseg.mgz`; al volver a montar
+  `/run/media/luisinho/Datos/Data/images`, ejecutar de nuevo
+  `.venv/bin/python -m src.data.prepare_demo_subjects`.
 - Se añadió un modo Ollama local opcional con fragmentos curados, citas
   permitidas, validación JSON y fallback determinista. El 2026-11-29 se instaló
   Ollama 0.40.19 en `~/.local/opt/ollama` (sin instalación de sistema por falta

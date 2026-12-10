@@ -26,9 +26,11 @@ from src.models.live_inference import (
     DemoClassifier,
     create_gradcam_figure,
     infer_with_gradcam,
+    load_aligned_segmentation,
     load_demo_classifier,
     load_test_mri_paths as find_test_mri_paths,
     load_uploaded_mri_pair,
+    load_uploaded_segmentation,
 )
 
 
@@ -89,16 +91,17 @@ def render_chat(result: ModelResult, history_key: str, reset_token: str) -> None
     st.subheader("Ask about this model output")
     st.write(
         "The 3D ResNet18 processes the MRI and Grad-CAM is computed locally. "
-        "The chatbot receives only the validated result, curated project notes, "
-        "and your text—not the MRI, participant ID, or reference label."
+        "The chatbot receives the validated result, an optional aggregated "
+        "regional saliency summary, curated project notes, and your text—not "
+        "the MRI, segmentation volume, participant ID, or reference label."
     )
     response_mode = st.radio(
         "Response mode",
         ("Deterministic (default)", "Local LLM (Ollama)"),
         key=f"{history_key}_mode",
         help=(
-            "The local LLM receives the validated model result and your text, "
-            "but never receives the MRI or participant ID."
+            "The local LLM may receive an aggregated regional Grad-CAM summary, "
+            "but never receives the MRI, segmentation volume, or participant ID."
         ),
     )
     llm_model_name = "qwen2.5:3b"
@@ -248,6 +251,7 @@ def render_live_mri_demo() -> None:
     mri_path: Path | None = None
     uploaded_mri = None
     uploaded_mask = None
+    uploaded_segmentation = None
     source_key: str | None = None
     source_description: str | None = None
     if source_mode == "Prepared Test subject":
@@ -287,19 +291,31 @@ def render_live_mri_demo() -> None:
             type=["mgz", "nii", "gz"],
             key="live_uploaded_mask",
         )
+        uploaded_segmentation = st.file_uploader(
+            "Optional FreeSurfer aseg segmentation (.mgz, .nii, .nii.gz)",
+            type=["mgz", "nii", "gz"],
+            key="live_uploaded_segmentation",
+        )
         st.caption(
             "Upload a preprocessed T1 volume and its aligned brain mask on the "
-            "same voxel grid. Temporary disk copies are deleted after inference; "
-            "Streamlit keeps uploaded bytes in this local session until it ends. "
-            "Test membership is not verified."
+            "same voxel grid. The aseg segmentation is optional. Temporary disk "
+            "copies are deleted after inference; Streamlit keeps uploaded bytes "
+            "in this local session until it ends. Test membership is not verified."
         )
         if uploaded_mri is not None and uploaded_mask is not None:
             upload_digest = hashlib.sha256()
             upload_digest.update(uploaded_mri.getvalue())
             upload_digest.update(b"\0")
             upload_digest.update(uploaded_mask.getvalue())
+            if uploaded_segmentation is not None:
+                upload_digest.update(b"\0")
+                upload_digest.update(uploaded_segmentation.getvalue())
             source_key = f"upload-{upload_digest.hexdigest()}"
-            source_description = "Uploaded MRI pair (Test membership unverified)"
+            source_description = (
+                "Uploaded MRI pair (Test membership unverified)"
+                if uploaded_segmentation is None
+                else "Uploaded MRI and segmentation (Test membership unverified)"
+            )
 
     if source_key is None or source_description is None:
         st.info("Select a prepared Test subject or upload both MRI files.")
@@ -311,6 +327,9 @@ def render_live_mri_demo() -> None:
                 classifier = load_live_classifier()
                 if mri_path is not None:
                     mri = load_mri_pair(mri_path)
+                    segmentation = load_aligned_segmentation(
+                        mri_path.with_name("aseg.mgz"), mri
+                    )
                 else:
                     if uploaded_mri is None or uploaded_mask is None:
                         raise ValueError("Both the T1 volume and brain mask are required.")
@@ -320,7 +339,20 @@ def render_live_mri_demo() -> None:
                         uploaded_mask.name,
                         uploaded_mask.getvalue(),
                     )
-                prediction = infer_with_gradcam(classifier, mri)
+                    segmentation = (
+                        load_uploaded_segmentation(
+                            uploaded_segmentation.name,
+                            uploaded_segmentation.getvalue(),
+                            mri,
+                        )
+                        if uploaded_segmentation is not None
+                        else None
+                    )
+                prediction = infer_with_gradcam(
+                    classifier,
+                    mri,
+                    segmentation=segmentation,
+                )
             st.session_state["live_prediction"] = prediction
             st.session_state["live_source_key"] = source_key
             st.session_state["live_source_description"] = source_description
@@ -340,7 +372,18 @@ def render_live_mri_demo() -> None:
 
     result = prediction.model_result
     predicted_class = "CDR > 0" if result.predicted_label else "CDR 0"
-    figure = create_gradcam_figure(prediction)
+    if prediction.segmentation is not None:
+        outline_structures = tuple(
+            st.multiselect(
+                "Anatomical boundaries to overlay",
+                ("Hippocampus", "Amygdala", "Lateral ventricles"),
+                default=("Hippocampus", "Amygdala"),
+                key="live_segmentation_outlines",
+            )
+        )
+    else:
+        outline_structures = ()
+    figure = create_gradcam_figure(prediction, outline_structures)
     st.pyplot(figure, width="stretch")
     import matplotlib.pyplot as plt
 
@@ -360,6 +403,27 @@ def render_live_mri_demo() -> None:
         st.caption(
             "The score is not calibrated. Grad-CAM is exploratory saliency and "
             "does not identify a lesion or establish affected anatomy."
+        )
+    if result.roi_attributions:
+        st.subheader("Exploratory regional Grad-CAM summary")
+        st.dataframe(
+            [
+                {
+                    "Structure": attribution.structure,
+                    "Voxels in aseg": attribution.voxel_count,
+                    "Mean normalized Grad-CAM": round(
+                        attribution.mean_normalized_gradcam, 4
+                    ),
+                }
+                for attribution in result.roi_attributions
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+        st.caption(
+            "These values summarize normalized, upsampled saliency within "
+            "FreeSurfer aseg labels. They are descriptive only—not measures of "
+            "abnormality, causal importance, or segmentation quality."
         )
     render_chat(
         result,

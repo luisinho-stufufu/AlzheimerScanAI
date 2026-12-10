@@ -31,7 +31,7 @@ AlzheimerScanAI/
 └── requirements.txt
 ```
 
-## Estado actual — 2026-11-29
+## Estado actual — 2026-12-10
 
 - Se completó la evaluación inicial del candidato ResNet18 3D con
   `zscore_clip`: ROC-AUC de Test 0.7500 sobre 34 sujetos, usando el checkpoint
@@ -55,9 +55,10 @@ AlzheimerScanAI/
   un volumen del Test preparado desde `demo/subjects/subject_001`, etc., o
   subir un T1 y su máscara cerebral alineada. Genera esos enlaces locales con
   `.venv/bin/python -m src.data.prepare_demo_subjects`; no copia MRI al repo.
-  Usa el checkpoint congelado, muestra Grad-CAM `layer3` y admite preguntas o
-  texto en la interfaz. Test es solo demostrativo; no usar sus resultados para
-  ajustar el modelo o informar métricas nuevas.
+  Usa el checkpoint congelado, muestra Grad-CAM `layer3` y puede superponer
+  segmentación FreeSurfer y resumir saliencia por estructura. Admite preguntas
+  o texto en la interfaz. Test es solo demostrativo; no usar sus resultados
+  para ajustar el modelo o informar métricas nuevas.
 - Incluye un modo Ollama local opcional. En el equipo actual, Ollama 0.40.19
   y `qwen2.5:3b` están instalados en el usuario; el servicio se inicia con
   `ollama serve`. Se verificó una respuesta real a través de la interfaz, pero

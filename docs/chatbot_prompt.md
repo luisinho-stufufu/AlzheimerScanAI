@@ -56,8 +56,17 @@ Para preparar la carpeta local que enlaza los sujetos del Test:
 ```
 
 La selección **Test subject #1** corresponde a
-`demo/subjects/subject_001/`; esa carpeta contiene symlinks `T1.mgz` y
-`brainmask.mgz`, no copias de los datos. No se suben ni versionan las MRI.
+`demo/subjects/subject_001/`; esa carpeta contiene symlinks `T1.mgz`,
+`brainmask.mgz` y `aseg.mgz`, no copias de los datos. No se suben ni versionan
+las neuroimágenes.
+
+Si existe una segmentación FreeSurfer `aseg.mgz` alineada, la aplicación puede
+mostrar contornos anatómicos seleccionables y una tabla con promedio de
+Grad-CAM por estructura. También se puede subir una segmentación junto al par
+MRI/máscara. Esta tabla resume el mapa de saliencia dentro de etiquetas
+anatómicas; no afirma que las estructuras estén alteradas ni que influyan
+causalmente en la predicción. El LLM recibe solo esa tabla agregada, nunca los
+volúmenes MRI o aseg.
 
 El modelo ya descargado ocupa 1.9 GB. En otro equipo, instala
 [Ollama](https://ollama.com/download) y ejecuta `ollama pull qwen2.5:3b`. La app

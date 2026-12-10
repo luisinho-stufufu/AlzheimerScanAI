@@ -8,11 +8,19 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class ROIAttribution:
+    structure: str
+    voxel_count: int
+    mean_normalized_gradcam: float
+
+
+@dataclass(frozen=True)
 class ModelResult:
     predicted_label: int
     score_cdr_gt_0: float
     threshold: float
     gradcam_layer: str = "layer3"
+    roi_attributions: tuple[ROIAttribution, ...] = ()
 
 
 def _normalize_question(question: str) -> str:

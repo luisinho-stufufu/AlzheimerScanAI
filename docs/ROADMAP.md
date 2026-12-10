@@ -32,10 +32,13 @@ autónomo de Alzheimer.
 3. La UI conserva dos predicciones y figuras `layer3` precomputadas de
    Validation. Añade un flujo de inferencia que admite un MRI de Test preparado
    desde carpetas numeradas `demo/subjects/subject_NNN` o una carga manual de
-   T1 y máscara alineada; requiere el dataset/checkpoint para selección Test y
+   T1, máscara alineada y, opcionalmente, `aseg.mgz`; requiere el
+   dataset/checkpoint para selección Test y
    aplica el pipeline congelado. Las carpetas son symlinks locales generados
    por `src.data.prepare_demo_subjects`, no copias versionadas. No calcula
-   métricas ni muestra etiquetas Test.
+   métricas ni muestra etiquetas Test. Cuando se carga `aseg`, permite
+   visualizar contornos anatómicos y agrega Grad-CAM por estructura de forma
+   descriptiva, sin interpretar esas cantidades como hallazgos.
 4. Probar datos ausentes/inválidos, umbrales incoherentes, solicitudes de
    diagnóstico o tratamiento, preguntas sobre hallazgos no presentes e intentos
    de ignorar las instrucciones. Validar el formato de salida y usar una
@@ -47,8 +50,9 @@ autónomo de Alzheimer.
    incluyendo recuperación de fragmentos curados, citas y validación de salida.
    Ollama 0.40.19 y `qwen2.5:3b` están instalados en el usuario de este equipo;
    una respuesta real pasó el adaptador y Streamlit. El modo determinista sigue
-   por defecto. El LLM recibe resultados validados y texto, no imágenes ni
-   identificadores. Pendiente: probar respuestas variadas, abstenciones y
+   por defecto. El LLM recibe resultados validados, resumen regional agregado
+   y texto, no imágenes, volúmenes de segmentación ni identificadores.
+   Pendiente: probar respuestas variadas, abstenciones y
    prompt injection antes de demo. No inferir regiones afectadas desde una
    figura Grad-CAM.
 7. Preferir procesamiento local y no registrar MRI, identificadores ni

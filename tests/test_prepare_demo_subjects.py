@@ -30,6 +30,7 @@ class PrepareDemoSubjectsTests(unittest.TestCase):
                 mri_dir.mkdir(parents=True)
                 (mri_dir / "T1.mgz").write_bytes(b"mri")
                 (mri_dir / "brainmask.mgz").write_bytes(b"mask")
+                (mri_dir / "aseg.mgz").write_bytes(b"segmentation")
             records = [
                 make_record("OAS1_0002", "external/OAS1_0002/mri/T1.mgz"),
                 make_record("OAS1_0001", "external/OAS1_0001/mri/T1.mgz"),
@@ -68,6 +69,7 @@ class PrepareDemoSubjectsTests(unittest.TestCase):
             source_dir.mkdir(parents=True)
             (source_dir / "T1.mgz").write_bytes(b"mri")
             (source_dir / "brainmask.mgz").write_bytes(b"mask")
+            (source_dir / "aseg.mgz").write_bytes(b"segmentation")
             record = make_record("OAS1_0001", "external/mri/T1.mgz")
             output_dir.mkdir(parents=True)
             (output_dir / "subject_001").mkdir()

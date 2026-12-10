@@ -108,13 +108,29 @@ con una descripción detallada.
   Validation. Se calcula Grad-CAM `layer3` y se muestra en tres planos
   centrales, rotulado como saliencia exploratoria.
 - Se pueden añadir preguntas o texto sobre el resultado. Ollama recibe solo
-  el resultado validado, citas recuperadas y el texto, nunca MRI, IDs ni
-  etiquetas. Las copias temporales en disco se eliminan tras la inferencia;
+  el resultado validado, citas recuperadas y el texto, nunca MRI, volúmenes
+  aseg, IDs ni etiquetas.
+  Las copias temporales en disco se eliminan tras la inferencia;
   Streamlit conserva los bytes de la carga en la sesión local hasta que termina.
   No se comprueba su pertenencia al Test.
 - Se añadió `demo/demo_questions.txt` con preguntas sugeridas. Los resultados
   Test son solo demostrativos: no recalcular métricas ni ajustar el modelo,
   umbral o selección a partir de ellos.
+
+## 2026-12-10 — Superposición anatómica y resumen Grad-CAM por estructura
+
+- Se añadió carga/alineamiento de `aseg.mgz` y opción para aportar una
+  segmentación FreeSurfer en cargas MRI manuales.
+- La figura permite superponer contornos seleccionables de hipocampo, amígdala
+  y ventrículos laterales. Una tabla muestra el número de voxels y la media de
+  Grad-CAM normalizado para regiones aseg conocidas.
+- El LLM local recibe solo ese resumen numérico agregado, nunca el volumen MRI,
+  el mapa ni el volumen de segmentación. El prompt explica que las medias son
+  descriptivas y no prueban anomalía, causalidad ni calidad de segmentación.
+- Se añadieron tests para geometría/afinidad, agregación por etiquetas,
+  privacidad del payload y generación de carpetas. El smoke test del modelo
+  congelado con volúmenes sintéticos produjo figura y resumen, sin generar
+  métricas experimentales.
 
 ## 2026-11-22 — Layer2, estabilidad y vista axial para Grad-CAM
 

@@ -52,7 +52,11 @@ KNOWLEDGE_SOURCES = (
             "grid is 8 by 8 by 8 for the 64-cubed model input. Interpolating "
             "the map for display does not recover spatial detail. Stability "
             "to a small input perturbation does not establish explanation "
-            "fidelity."
+            "fidelity. If a regional Grad-CAM summary is supplied, its mean "
+            "over a FreeSurfer aseg label (for example hippocampus, amygdala, "
+            "thalamus, or ventricles) is a descriptive aggregation of the "
+            "normalized saliency map, not evidence that the structure is "
+            "abnormal, causal, clinically important, or accurately segmented."
         ),
     ),
     KnowledgeSource(
