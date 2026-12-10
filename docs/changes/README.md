@@ -7,11 +7,11 @@ con una descripción detallada.
 ## 2026-12-10 — Reinicio de Streamlit por objetos ROI obsoletos
 
 - El error `ROIAttribution.cam_mass_fraction` venía de un proceso Streamlit
-  antiguo que conservaba clases Python previas en memoria, no de la definición
-  actual de `ROIAttribution`.
-- Se reinició el servidor local y AppTest reprodujo inferencia en vivo: la
-  tabla regional se renderizó con las seis columnas esperadas, sin excepciones.
-  El endpoint de salud respondió `ok`; no se calcularon métricas.
+  antiguo que arrancó antes de que `f13823d` añadiera esos campos y conservaba
+  la clase anterior en memoria; la definición actual es correcta.
+- El proceso antiguo paró tras el error a las 13:34 y el servidor nuevo arrancó
+  a las 13:35. El endpoint de salud respondió `ok` y pasaron los siete tests de
+  inferencia ROI; no se calcularon métricas.
 
 ## 2026-12-10 — ViT3D experimental y RAG extractivo local
 

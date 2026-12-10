@@ -237,10 +237,11 @@ de ejecutar los experimentos.
   solo los extractos recuperados y que una pregunta sin fuente no llame a
   Ollama.
 - Se corrigió el error aparente de `ROIAttribution.cam_mass_fraction` en la
-  app en vivo: el código fuente ya definía el campo, pero el proceso Streamlit
-  llevaba más de dos horas y conservaba clases Python antiguas en memoria. Se
-  reinició el servidor, se volvió a ejecutar inferencia en vivo y la tabla ROI
-  se renderizó con sus seis columnas; el endpoint local respondió `ok`.
+  app en vivo: el log confirmó que el proceso Streamlit antiguo arrancó a las
+  11:24, antes de que `f13823d` añadiera los campos ROI a las 11:41, y conservó
+  en memoria la clase anterior. Ese proceso paró tras el error a las 13:34; el
+  servidor nuevo arrancó a las 13:35. Se comprobó el endpoint (`ok`) y pasaron
+  los siete tests de inferencia ROI.
 
 ## Decisiones vigentes
 
