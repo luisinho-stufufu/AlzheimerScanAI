@@ -4,6 +4,26 @@ Registra aquí cada cambio relevante, idealmente con fecha, objetivo, archivos
 afectados y validación realizada. Para cambios grandes, crea un archivo propio
 con una descripción detallada.
 
+## 2026-12-10 — Métodos de explicación y contexto para inferencia 3D
+
+- Se añadieron LayerCAM, Guided Grad-CAM, sensibilidad por oclusión 3D y
+  muestreo MC Dropout al flujo de inferencia en vivo. Se reutilizan las
+  segmentaciones FreeSurfer disponibles, incluida la corteza entorrinal de
+  `aparc+aseg.mgz`; no se instaló un segundo segmentador.
+- La UI muestra resúmenes descriptivos de masa CAM por región y tamaño ROI,
+  score bruto del caso junto a Validation y variabilidad MC Dropout. Guided
+  Grad-CAM puede producir mapas dispersos. Estas visualizaciones no prueban
+  fidelidad anatómica, causalidad, calibración ni rendimiento.
+- Archivos principales: `src/models/explainability_3d.py`,
+  `src/models/live_inference.py`, `src/chatbot_app.py`,
+  `src/data/prepare_demo_subjects.py`, `src/models/chatbot_responses.py`,
+  `requirements.txt`, tests de explicación/inferencia/preparación y
+  `demo/README.md`.
+- Validación: 51 tests; AppTest de inferencia, LayerCAM, Guided Grad-CAM,
+  oclusión, MC Dropout y contexto Validation sin excepciones; smoke test con
+  casos de Validation y revisión de visualizaciones. No se reentrenó el modelo
+  ni se obtuvieron métricas nuevas; Test no se usó para seleccionar métodos.
+
 ## 2026-12-10 — Presentación de diez minutos
 
 - Se creó `presentacion/build_10min_deck.py` para generar un PPTX de nueve

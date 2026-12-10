@@ -129,9 +129,23 @@ class LiveInferenceTests(unittest.TestCase):
 
         self.assertEqual(summary[0].structure, "Amygdala")
         self.assertAlmostEqual(summary[0].mean_normalized_gradcam, 0.8)
+        self.assertAlmostEqual(summary[0].cam_mass_fraction, 12.8 / 22.4)
         hippocampus = next(item for item in summary if item.structure == "Hippocampus")
         self.assertEqual(hippocampus.voxel_count, 32)
         self.assertAlmostEqual(hippocampus.mean_normalized_gradcam, 0.3)
+        self.assertLess(hippocampus.saliency_enrichment, 1)
+
+    def test_entorhinal_aparc_labels_are_included_in_roi_summary(self) -> None:
+        cam = np.full((4, 4, 4), 0.5, dtype=np.float32)
+        segmentation = np.zeros((4, 4, 4), dtype=np.int16)
+        segmentation[1, 1:3, 1:3] = 1006
+        segmentation[2, 1:3, 1:3] = 2006
+
+        summary = summarize_roi_attribution(cam, segmentation)
+
+        entorhinal = next(item for item in summary if item.structure == "Entorhinal cortex")
+        self.assertEqual(entorhinal.voxel_count, 8)
+        self.assertAlmostEqual(entorhinal.cam_mass_fraction, 1)
 
     def test_structure_centered_slices_locate_amygdala_and_missing_labels(self) -> None:
         segmentation = np.zeros((8, 8, 8), dtype=np.int16)

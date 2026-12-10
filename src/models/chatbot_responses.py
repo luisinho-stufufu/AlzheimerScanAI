@@ -12,6 +12,9 @@ class ROIAttribution:
     structure: str
     voxel_count: int
     mean_normalized_gradcam: float
+    cam_mass_fraction: float = 0.0
+    brain_volume_fraction: float = 0.0
+    saliency_enrichment: float = 0.0
 
 
 @dataclass(frozen=True)

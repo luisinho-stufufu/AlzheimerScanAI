@@ -31,6 +31,7 @@ class PrepareDemoSubjectsTests(unittest.TestCase):
                 (mri_dir / "T1.mgz").write_bytes(b"mri")
                 (mri_dir / "brainmask.mgz").write_bytes(b"mask")
                 (mri_dir / "aseg.mgz").write_bytes(b"segmentation")
+                (mri_dir / "aparc+aseg.mgz").write_bytes(b"parcellation")
             records = [
                 make_record("OAS1_0002", "external/OAS1_0002/mri/T1.mgz"),
                 make_record("OAS1_0001", "external/OAS1_0001/mri/T1.mgz"),
@@ -49,6 +50,7 @@ class PrepareDemoSubjectsTests(unittest.TestCase):
                 (root / "external/OAS1_0001/mri/T1.mgz").resolve(),
             )
             self.assertTrue((subject_dirs[0] / "brainmask.mgz").is_symlink())
+            self.assertTrue((subject_dirs[0] / "aparc+aseg.mgz").is_symlink())
             self.assertEqual(
                 prepare_subject_links(records, root, output_dir),
                 subject_dirs,

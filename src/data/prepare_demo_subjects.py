@@ -55,16 +55,22 @@ def prepare_subject_links(
             raise FileNotFoundError(
                 f"FreeSurfer aseg segmentation is missing: {segmentation_source}"
             )
+        parcellation_source = image_source.with_name("aparc+aseg.mgz")
 
         subject_dir = output_dir / f"subject_{index:03d}"
         if subject_dir.is_symlink():
             raise ValueError(f"Demo subject folder must not be a symlink: {subject_dir}")
         subject_dir.mkdir(exist_ok=True)
-        for filename, source in (
+        source_files = [
             ("T1.mgz", image_source),
             ("brainmask.mgz", mask_source.resolve(strict=True)),
             ("aseg.mgz", segmentation_source.resolve(strict=True)),
-        ):
+        ]
+        if parcellation_source.is_file():
+            source_files.append(
+                ("aparc+aseg.mgz", parcellation_source.resolve(strict=True))
+            )
+        for filename, source in source_files:
             link_path = subject_dir / filename
             if link_path.is_symlink():
                 if link_path.resolve(strict=True) == source:

@@ -8,5 +8,6 @@ nibabel
 monai
 scikit-image
 scikit-learn
+captum
 wandb
 streamlit

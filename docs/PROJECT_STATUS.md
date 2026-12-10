@@ -205,6 +205,15 @@ de ejecutar los experimentos.
   sección mayor de amígdala, hipocampo o ventrículos, y el valor por defecto
   es amígdala cuando está seleccionada. Se renderizó el sujeto Test #1, se
   vieron contornos de amígdala en los tres planos y pasó un smoke test de UI.
+- La inferencia en vivo ahora ofrece LayerCAM, Guided Grad-CAM, sensibilidad
+  por oclusión 3D, resumen descriptivo de masa Grad-CAM por región anatómica,
+  contexto de scores frente a Validation y variabilidad por MC Dropout. Se
+  reutilizan `aseg.mgz` y `aparc+aseg.mgz` disponibles; no se añadió otro
+  segmentador ni se reentrenó el clasificador.
+- Pasaron 51 tests y AppTest recorrió inferencia, LayerCAM, Guided Grad-CAM,
+  oclusión, MC Dropout y contexto de Validation sin excepciones. El smoke test
+  de los métodos con datos de Validation también funcionó. No se obtuvieron
+  métricas nuevas ni se usó Test para seleccionar métodos.
 
 ## Decisiones vigentes
 
@@ -239,6 +248,18 @@ de ejecutar los experimentos.
   fidelidad, no solo por nitidez. No se debe presentar el porcentaje de CAM
   dentro de una región como validación anatómica ni convertir el score sigmoid
   actual en probabilidad o percentil poblacional.
+- LayerCAM, Guided Grad-CAM y oclusión son métodos exploratorios, no una
+  validación de la explicación. Guided Grad-CAM puede producir mapas dispersos;
+  la oclusión muestra cambios del score bruto al neutralizar bloques, no una
+  explicación causal.
+- El gráfico de contexto compara el score bruto con los 34 scores de
+  Validation, que ya se usó para seleccionar checkpoint y umbral; no es una
+  referencia poblacional independiente. MC Dropout presenta variabilidad de
+  muestras del modelo, no un intervalo de confianza ni incertidumbre clínica.
+- El resumen ROI compara masa de Grad-CAM con tamaño de cada región y su ratio;
+  es descriptivo y no demuestra relevancia anatómica. Las parcellations
+  FreeSurfer existentes se reutilizan; la inferencia manual solo puede mostrar
+  esos contornos cuando se aporta una máscara alineada.
 
 ## Pendiente
 
@@ -247,19 +268,13 @@ de ejecutar los experimentos.
 - El estado remoto actual del Sweep `1nv9pl1w` no se consultó en esta tarea.
   Antes de reanudarlo, verificar W&B para evitar duplicar agentes; el Sweep no
   es requisito para repetir la evaluación final ya registrada.
-- Evaluación externa, intervalos de incertidumbre y robustez en cohortes más
-  grandes son extensiones de investigación, no requisitos para la demo de clase.
+- Evaluación externa, calibración e intervalos de incertidumbre validados, y
+  robustez en cohortes mayores son extensiones de investigación, no requisitos
+  para la demo de clase.
 - Antes de exponer la demo en vivo, montar la unidad externa de datos y volver
   a generar los enlaces locales de `demo/subjects`; comprobar Ollama,
   `qwen2.5:3b` y Streamlit. La presentación incluye un flujo alternativo con
   carga manual y ejemplos guardados de Validation si Test no está disponible.
-- Propuesta aún no implementada para la siguiente mejora visual: aprovechar
-  `aparc+aseg.mgz` (presente en los 34 sujetos Test preparados e incluye labels
-  entorrinales 1006/2006), evaluar LayerCAM y oclusión 3D con casos fijos de
-  Validation, y luego explorar gráficos regionales y estimación de
-  incertidumbre. No reinstalar SynthSeg/FastSurfer salvo que falte una
-  segmentación para entradas manuales. Test ya consumido: no emplearlo para
-  escoger métodos, umbrales, calibración ni afirmaciones de rendimiento.
 - `src/chatbot_app.py` incluye ejemplos guardados de Validation y un flujo de
   inferencia 3D en vivo. Este permite escoger un volumen del Test preparado en
   `demo/subjects/subject_001`, etc., o subir un T1 junto con una máscara
@@ -270,8 +285,14 @@ de ejecutar los experimentos.
   el umbral fijo de Validation, Grad-CAM `layer3` y la segmentación FreeSurfer
   `aseg.mgz`. Si está alineada, muestra contornos seleccionables de hipocampo,
   amígdala y ventrículos laterales, además de un promedio descriptivo de CAM
-  por estructura identificada. No utiliza etiquetas Test para inferencia ni
-  para responder, no calcula métricas ni ajusta parámetros.
+  por estructura identificada; si existe `aparc+aseg.mgz`, incluye la corteza
+  entorrinal. Ofrece LayerCAM y Guided Grad-CAM como mapas alternativos, una
+  sensibilidad por oclusión de bloques 3D, masa Grad-CAM por ROI frente al
+  tamaño de la región, distribución de scores de Validation y MC Dropout.
+  Estas vistas son descriptivas; Guided Grad-CAM puede ser disperso y ninguna
+  de ellas demuestra fidelidad anatómica, causalidad o incertidumbre calibrada.
+  No utiliza etiquetas Test para inferencia ni para responder, no calcula
+  métricas ni ajusta parámetros.
   Las cargas manuales se procesan localmente y sus copias temporales en disco
   se eliminan tras inferencia; Streamlit conserva los bytes en la sesión hasta
   que esta termina. No se verifica que pertenezcan a Test.

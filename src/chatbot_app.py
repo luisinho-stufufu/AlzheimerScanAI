@@ -8,29 +8,38 @@ import math
 import sys
 from pathlib import Path
 
+import matplotlib.pyplot as plt
+import numpy as np
 import streamlit as st
+import torch
 from nibabel.filebasedimages import ImageFileError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.data.mri_volumes import load_mri_pair
+from src.data.mri_volumes import load_mri_pair, load_split_records
 from src.models.chatbot_responses import (
     ModelResult,
+    ROIAttribution,
     explain_question,
     requires_deterministic_safety_response,
 )
 from src.models.live_inference import (
     DEFAULT_CHECKPOINT,
     DemoClassifier,
+    compute_guided_gradcam_for_result,
+    compute_layercam_for_result,
+    compute_occlusion_for_result,
     create_gradcam_figure,
+    estimate_mc_dropout_for_result,
     infer_with_gradcam,
     load_aligned_segmentation,
     load_demo_classifier,
     load_test_mri_paths as find_test_mri_paths,
     load_uploaded_mri_pair,
     load_uploaded_segmentation,
+    preprocess_mri_for_model,
     structure_centered_slices,
 )
 
@@ -79,6 +88,108 @@ def load_test_paths() -> list[str]:
 @st.cache_resource(show_spinner="Loading the frozen 3D model...")
 def load_live_classifier() -> DemoClassifier:
     return load_demo_classifier(DEFAULT_CHECKPOINT)
+
+
+@st.cache_data(show_spinner="Computing Validation score reference...")
+def load_validation_score_reference() -> tuple[list[int], list[float]]:
+    classifier = load_live_classifier()
+    records = load_split_records("validation")
+    labels = []
+    scores = []
+    with torch.no_grad():
+        for record in records:
+            mri = load_mri_pair(PROJECT_ROOT / record.source_image_path)
+            volume, _ = preprocess_mri_for_model(
+                mri,
+                classifier.preprocessing,
+                classifier.input_size,
+            )
+            logit = classifier.model(volume.to(classifier.device)).reshape(-1)[0]
+            labels.append(int(record.binary_label))
+            scores.append(float(torch.sigmoid(logit).cpu()))
+    if not scores:
+        raise ValueError("The Validation split contains no scores for reference.")
+    return labels, scores
+
+
+def create_roi_summary_figure(attributions: tuple[ROIAttribution, ...]):
+    ordered = sorted(attributions, key=lambda item: item.cam_mass_fraction)
+    names = [item.structure for item in ordered]
+    mass_share = [item.cam_mass_fraction * 100 for item in ordered]
+    volume_share = [item.brain_volume_fraction * 100 for item in ordered]
+    y = np.arange(len(ordered))
+    height = 0.38
+    figure, axis = plt.subplots(figsize=(9, max(3.2, 0.42 * len(ordered))))
+    axis.barh(y - height / 2, mass_share, height, label="Share of Grad-CAM mass", color="#337FA3")
+    axis.barh(y + height / 2, volume_share, height, label="Share of brain-mask voxels", color="#E8874A")
+    axis.set_yticks(y, names)
+    axis.set_xlabel("Share (%)")
+    axis.set_title("Regional saliency mass vs. region size")
+    axis.legend(frameon=False, loc="lower right")
+    axis.spines[["top", "right"]].set_visible(False)
+    axis.grid(axis="x", color="#E6EBF1", linewidth=0.8)
+    axis.set_axisbelow(True)
+    figure.tight_layout()
+    return figure
+
+
+def create_validation_score_figure(
+    labels: list[int],
+    scores: list[float],
+    current_score: float,
+    threshold: float,
+):
+    figure, axis = plt.subplots(figsize=(8, 4))
+    rng = np.random.default_rng(42)
+    for x, label, name, fill in (
+        (0, 0, "Validation CDR 0", "#337FA3"),
+        (1, 1, "Validation CDR > 0", "#E8874A"),
+    ):
+        values = np.asarray(
+            [score for item_label, score in zip(labels, scores, strict=True) if item_label == label]
+        )
+        if values.size:
+            axis.boxplot(
+                values,
+                positions=[x],
+                widths=0.36,
+                patch_artist=True,
+                showfliers=False,
+                boxprops={"facecolor": fill, "alpha": 0.25, "edgecolor": fill},
+                medianprops={"color": fill, "linewidth": 2},
+                whiskerprops={"color": fill},
+                capprops={"color": fill},
+            )
+            jitter = rng.uniform(-0.09, 0.09, size=values.size)
+            axis.scatter(x + jitter, values, s=22, alpha=0.8, color=fill, label=name)
+    axis.axhline(threshold, color="#64758A", linestyle="--", linewidth=1.2, label="Frozen threshold")
+    axis.axhline(current_score, color="#7856A8", linewidth=1.8, label="Current scan")
+    axis.set_xticks((0, 1), ("CDR 0", "CDR > 0"))
+    axis.set_xlim(-0.45, 1.45)
+    axis.set_ylim(0, 1)
+    axis.set_ylabel("Raw sigmoid score (not calibrated)")
+    axis.set_title(f"Validation score context (n={len(scores)})")
+    axis.spines[["top", "right"]].set_visible(False)
+    axis.grid(axis="y", color="#E6EBF1", linewidth=0.8)
+    axis.set_axisbelow(True)
+    axis.legend(frameon=False, fontsize=8, loc="best")
+    figure.tight_layout()
+    return figure
+
+
+def create_mc_dropout_figure(scores: np.ndarray, threshold: float):
+    figure, axis = plt.subplots(figsize=(7, 3.5))
+    axis.hist(scores, bins=min(12, max(5, len(scores) // 4)), color="#337FA3", alpha=0.75)
+    axis.axvline(threshold, color="#E8874A", linestyle="--", linewidth=1.5, label="Frozen threshold")
+    axis.axvline(float(scores.mean()), color="#14243A", linewidth=1.5, label="Sample mean")
+    axis.set_xlim(0, 1)
+    axis.set_xlabel("Raw sigmoid score across dropout samples")
+    axis.set_ylabel("Count")
+    axis.set_title(f"MC Dropout score variability (n={len(scores)})")
+    axis.spines[["top", "right"]].set_visible(False)
+    axis.legend(frameon=False)
+    figure.tight_layout()
+    return figure
 
 
 def render_chat(result: ModelResult, history_key: str, reset_token: str) -> None:
@@ -164,6 +275,169 @@ def render_chat(result: ModelResult, history_key: str, reset_token: str) -> None
             [("user", question), ("assistant", answer)]
         )
         st.rerun()
+
+
+def render_additional_attributions(
+    prediction,
+    source_key: str,
+    outline_structures: tuple[str, ...],
+    slice_target: str | None,
+) -> None:
+    st.subheader("Compare additional 3D explanations")
+    methods = (
+        "LayerCAM",
+        "Guided Grad-CAM",
+        "Occlusion sensitivity (slow)",
+    )
+    method = st.selectbox(
+        "Additional explanation method",
+        methods,
+        key="live_additional_method",
+    )
+    target_layer = st.selectbox(
+        "Attribution layer",
+        ("layer2", "layer3"),
+        key="live_additional_layer",
+        help="layer2 has a 16³ feature map; layer3 has an 8³ feature map.",
+    )
+    stored_key = "live_additional_attribution"
+    if st.button("Compute selected explanation", key="live_compute_explanation"):
+        classifier = load_live_classifier()
+        try:
+            if method == "LayerCAM":
+                with st.spinner("Computing 3D LayerCAM..."):
+                    attribution, feature_shape = compute_layercam_for_result(
+                        classifier, prediction, target_layer
+                    )
+                signed = False
+                method_label = f"LayerCAM ({target_layer}, {feature_shape[0]}³)"
+                details = ""
+            elif method == "Guided Grad-CAM":
+                with st.spinner("Computing 3D Guided Grad-CAM..."):
+                    attribution, feature_shape = compute_guided_gradcam_for_result(
+                        classifier, prediction, target_layer
+                    )
+                signed = False
+                method_label = f"Guided Grad-CAM ({target_layer}, {feature_shape[0]}³)"
+                details = ""
+            else:
+                progress = st.progress(0, text="Occluding 8³ blocks on the 64³ model input...")
+                try:
+                    attribution, baseline_score, window_count = compute_occlusion_for_result(
+                        classifier,
+                        prediction,
+                        patch_size=8,
+                        stride=8,
+                        batch_size=2,
+                        progress_callback=lambda done, total: progress.progress(
+                            done / total,
+                            text=f"Evaluating 3D occlusion windows: {done}/{total}",
+                        ),
+                    )
+                finally:
+                    progress.empty()
+                signed = True
+                method_label = "3D occlusion sensitivity (8³ blocks)"
+                details = (
+                    f"Evaluated {window_count} windows; unoccluded raw sigmoid "
+                    f"score {baseline_score:.4f}. Positive values indicate a "
+                    "score decrease when a block is replaced by zero."
+                )
+            st.session_state[stored_key] = (
+                source_key,
+                attribution,
+                method_label,
+                signed,
+                details,
+            )
+        except (RuntimeError, ValueError) as exc:
+            st.error(f"Could not compute {method}: {exc}")
+
+    stored = st.session_state.get(stored_key)
+    if stored is not None and stored[0] == source_key:
+        _, attribution, method_label, signed, details = stored
+        figure = create_gradcam_figure(
+            prediction,
+            outline_structures,
+            slice_target=slice_target,
+            attribution_map=attribution,
+            method_name=method_label,
+            signed_map=signed,
+        )
+        st.pyplot(figure, width="stretch")
+        plt.close(figure)
+        if details:
+            st.caption(details)
+        if method_label.startswith("Guided Grad-CAM"):
+            st.caption(
+                "Guided backpropagation can make fine edges look sharper, but "
+                "sharpness alone does not establish attribution fidelity."
+            )
+
+
+def render_mc_dropout(prediction, source_key: str) -> None:
+    st.subheader("Raw-score variability (MC Dropout)")
+    if st.button("Sample dropout variability (50 runs)", key="live_mc_dropout"):
+        try:
+            with st.spinner("Sampling the model's dropout layer 50 times..."):
+                samples = estimate_mc_dropout_for_result(
+                    load_live_classifier(),
+                    prediction,
+                    samples=50,
+                )
+            st.session_state["live_mc_dropout_result"] = (source_key, samples)
+        except (RuntimeError, ValueError) as exc:
+            st.error(f"Could not estimate MC Dropout variability: {exc}")
+    stored = st.session_state.get("live_mc_dropout_result")
+    if stored is None or stored[0] != source_key:
+        return
+    _, samples = stored
+    lower, upper = np.quantile(samples, (0.05, 0.95))
+    threshold = prediction.model_result.threshold
+    crossed = int(np.count_nonzero(samples >= threshold))
+    columns = st.columns(3)
+    columns[0].metric("Sample mean", f"{samples.mean():.3f}")
+    columns[1].metric("Sample SD", f"{samples.std():.3f}")
+    columns[2].metric("Samples above threshold", f"{crossed}/{len(samples)}")
+    figure = create_mc_dropout_figure(samples, threshold)
+    st.pyplot(figure, width="stretch")
+    plt.close(figure)
+    st.caption(
+        f"Empirical 5th–95th percentile range: {lower:.3f}–{upper:.3f}. "
+        "This is score variation across dropout samples, not a confidence "
+        "interval or calibrated probability."
+    )
+
+
+def render_validation_score_context(prediction, source_key: str) -> None:
+    st.subheader("Internal cohort score context")
+    if st.button("Compare with Validation scores", key="live_validation_context"):
+        try:
+            labels, scores = load_validation_score_reference()
+            st.session_state["live_validation_score_context"] = (
+                source_key,
+                labels,
+                scores,
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            st.error(f"Could not compute the Validation reference: {exc}")
+    stored = st.session_state.get("live_validation_score_context")
+    if stored is None or stored[0] != source_key:
+        return
+    _, labels, scores = stored
+    figure = create_validation_score_figure(
+        labels,
+        scores,
+        prediction.model_result.score_cdr_gt_0,
+        prediction.model_result.threshold,
+    )
+    st.pyplot(figure, width="stretch")
+    plt.close(figure)
+    st.caption(
+        "Reference scores come from the 34-person Validation split, which was "
+        "used for checkpoint/threshold selection. This is cohort context, not "
+        "a population percentile or an independent validation."
+    )
 
 
 def render_saved_validation_demo() -> None:
@@ -293,13 +567,13 @@ def render_live_mri_demo() -> None:
             key="live_uploaded_mask",
         )
         uploaded_segmentation = st.file_uploader(
-            "Optional FreeSurfer aseg segmentation (.mgz, .nii, .nii.gz)",
+            "Optional FreeSurfer aseg/aparc+aseg segmentation (.mgz, .nii, .nii.gz)",
             type=["mgz", "nii", "gz"],
             key="live_uploaded_segmentation",
         )
         st.caption(
             "Upload a preprocessed T1 volume and its aligned brain mask on the "
-            "same voxel grid. The aseg segmentation is optional. Temporary disk "
+            "same voxel grid. An aligned aseg or aparc+aseg volume is optional. Temporary disk "
             "copies are deleted after inference; Streamlit keeps uploaded bytes "
             "in this local session until it ends. Test membership is not verified."
         )
@@ -328,8 +602,14 @@ def render_live_mri_demo() -> None:
                 classifier = load_live_classifier()
                 if mri_path is not None:
                     mri = load_mri_pair(mri_path)
+                    parcellation_path = mri_path.with_name("aparc+aseg.mgz")
+                    segmentation_path = (
+                        parcellation_path
+                        if parcellation_path.is_file()
+                        else mri_path.with_name("aseg.mgz")
+                    )
                     segmentation = load_aligned_segmentation(
-                        mri_path.with_name("aseg.mgz"), mri
+                        segmentation_path, mri
                     )
                 else:
                     if uploaded_mri is None or uploaded_mask is None:
@@ -377,7 +657,12 @@ def render_live_mri_demo() -> None:
         outline_structures = tuple(
             st.multiselect(
                 "Anatomical boundaries to overlay",
-                ("Hippocampus", "Amygdala", "Lateral ventricles"),
+                (
+                    "Hippocampus",
+                    "Amygdala",
+                    "Lateral ventricles",
+                    "Entorhinal cortex",
+                ),
                 default=("Hippocampus", "Amygdala"),
                 key="live_segmentation_outlines",
             )
@@ -448,9 +733,18 @@ def render_live_mri_demo() -> None:
             [
                 {
                     "Structure": attribution.structure,
-                    "Voxels in aseg": attribution.voxel_count,
+                    "Voxels in segmentation": attribution.voxel_count,
                     "Mean normalized Grad-CAM": round(
                         attribution.mean_normalized_gradcam, 4
+                    ),
+                    "Grad-CAM mass (%)": round(
+                        attribution.cam_mass_fraction * 100, 2
+                    ),
+                    "Brain volume (%)": round(
+                        attribution.brain_volume_fraction * 100, 2
+                    ),
+                    "Saliency enrichment": round(
+                        attribution.saliency_enrichment, 2
                     ),
                 }
                 for attribution in result.roi_attributions
@@ -459,10 +753,22 @@ def render_live_mri_demo() -> None:
             width="stretch",
         )
         st.caption(
-            "These values summarize normalized, upsampled saliency within "
-            "FreeSurfer aseg labels. They are descriptive only—not measures of "
+            "Grad-CAM mass share is compared with each region's share of the "
+            "brain mask; enrichment is their ratio. Maps are upsampled for "
+            "display, so these are descriptive summaries, not evidence of "
             "abnormality, causal importance, or segmentation quality."
         )
+        roi_figure = create_roi_summary_figure(result.roi_attributions)
+        st.pyplot(roi_figure, width="stretch")
+        plt.close(roi_figure)
+    render_additional_attributions(
+        prediction,
+        source_key,
+        outline_structures,
+        slice_target_structure,
+    )
+    render_mc_dropout(prediction, source_key)
+    render_validation_score_context(prediction, source_key)
     render_chat(
         result,
         "live_chat",

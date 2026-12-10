@@ -21,6 +21,12 @@ from src.models.gradcam_3d import (
     display_image,
     upsample_gradcam,
 )
+from src.models.explainability_3d import (
+    compute_guided_gradcam,
+    compute_layercam,
+    compute_occlusion_sensitivity,
+    monte_carlo_dropout_scores,
+)
 from src.models.networks import create_model
 
 
@@ -43,11 +49,13 @@ REGION_LABELS = {
     "Hippocampus": (17, 53),
     "Amygdala": (18, 54),
     "Nucleus accumbens": (26, 58),
+    "Entorhinal cortex": (1006, 2006),
 }
 DISPLAY_REGION_LABELS = {
     "Lateral ventricles": REGION_LABELS["Lateral ventricles"],
     "Hippocampus": REGION_LABELS["Hippocampus"],
     "Amygdala": REGION_LABELS["Amygdala"],
+    "Entorhinal cortex": REGION_LABELS["Entorhinal cortex"],
 }
 
 
@@ -68,6 +76,8 @@ class LiveInferenceResult:
     gradcam: np.ndarray
     feature_map_shape: tuple[int, int, int]
     segmentation: np.ndarray | None = None
+    model_input: torch.Tensor | None = None
+    model_brain_mask: torch.Tensor | None = None
 
 
 def load_demo_classifier(
@@ -138,6 +148,18 @@ def load_test_mri_paths() -> tuple[Path, ...]:
             or segmentation_path.resolve(strict=True) != expected_segmentation
         ):
             raise ValueError(f"Demo subject #{index} has a mismatched aseg segmentation.")
+        expected_parcellation_path = expected_mri.with_name("aparc+aseg.mgz")
+        parcellation_path = subject_dir / "aparc+aseg.mgz"
+        if expected_parcellation_path.is_file():
+            expected_parcellation = expected_parcellation_path.resolve(strict=True)
+            if (
+                not parcellation_path.is_file()
+                or parcellation_path.resolve(strict=True) != expected_parcellation
+            ):
+                raise ValueError(
+                    f"Demo subject #{index} has a missing or mismatched "
+                    "aparc+aseg parcellation."
+                )
         paths.append(mri_path)
     return tuple(paths)
 
@@ -205,6 +227,7 @@ def load_uploaded_segmentation(
 def summarize_roi_attribution(
     gradcam: np.ndarray,
     segmentation: np.ndarray,
+    brain_mask: np.ndarray | None = None,
 ) -> tuple[ROIAttribution, ...]:
     if gradcam.ndim != 3 or segmentation.shape != gradcam.shape:
         raise ValueError("Grad-CAM and anatomical segmentation must share a 3D grid.")
@@ -212,17 +235,34 @@ def summarize_roi_attribution(
         raise ValueError("Grad-CAM contains non-finite values.")
     if not np.issubdtype(segmentation.dtype, np.integer):
         raise ValueError("Anatomical segmentation labels must be integers.")
+    if brain_mask is None:
+        brain = segmentation != 0
+    else:
+        if brain_mask.shape != segmentation.shape:
+            raise ValueError("Brain mask and anatomical segmentation must be aligned.")
+        brain = np.asarray(brain_mask, dtype=bool)
+    brain_voxel_count = int(brain.sum())
+    total_saliency = float(np.sum(gradcam[brain], dtype=np.float64))
+    if brain_voxel_count == 0 or total_saliency <= 0:
+        raise ValueError("ROI summaries require brain voxels with positive saliency.")
     summary = []
     for structure, label_ids in REGION_LABELS.items():
-        region = np.isin(segmentation, label_ids)
+        region = np.isin(segmentation, label_ids) & brain
         voxel_count = int(region.sum())
         if voxel_count:
             mean_value = float(np.mean(gradcam[region], dtype=np.float64))
+            cam_mass_fraction = float(
+                np.sum(gradcam[region], dtype=np.float64) / total_saliency
+            )
+            brain_volume_fraction = voxel_count / brain_voxel_count
             summary.append(
                 ROIAttribution(
                     structure=structure,
                     voxel_count=voxel_count,
                     mean_normalized_gradcam=mean_value,
+                    cam_mass_fraction=cam_mass_fraction,
+                    brain_volume_fraction=brain_volume_fraction,
+                    saliency_enrichment=cam_mass_fraction / brain_volume_fraction,
                 )
             )
     return tuple(
@@ -248,6 +288,96 @@ def structure_centered_slices(
     return tuple(
         int(region.sum(axis=tuple(other for other in range(3) if other != axis)).argmax())
         for axis in range(3)
+    )
+
+
+def compute_layercam_for_result(
+    classifier: DemoClassifier,
+    result: LiveInferenceResult,
+    target_layer: str = "layer2",
+) -> tuple[np.ndarray, tuple[int, int, int]]:
+    if result.model_input is None or result.model_brain_mask is None:
+        raise ValueError("The live prediction does not contain its model input.")
+    cam, _, _, feature_shape = compute_layercam(
+        classifier.model,
+        result.model_input.to(classifier.device),
+        result.model_brain_mask.to(classifier.device),
+        FROZEN_THRESHOLD,
+        target_layer,
+    )
+    return (
+        upsample_gradcam(cam, tuple(result.brain_mask.shape), result.brain_mask),
+        feature_shape,
+    )
+
+
+def compute_guided_gradcam_for_result(
+    classifier: DemoClassifier,
+    result: LiveInferenceResult,
+    target_layer: str = "layer2",
+) -> tuple[np.ndarray, tuple[int, int, int]]:
+    if result.model_input is None or result.model_brain_mask is None:
+        raise ValueError("The live prediction does not contain its model input.")
+    cam, _, _, feature_shape = compute_guided_gradcam(
+        classifier.model,
+        result.model_input.to(classifier.device),
+        result.model_brain_mask.to(classifier.device),
+        FROZEN_THRESHOLD,
+        target_layer,
+    )
+    return (
+        upsample_gradcam(cam, tuple(result.brain_mask.shape), result.brain_mask),
+        feature_shape,
+    )
+
+
+def compute_occlusion_for_result(
+    classifier: DemoClassifier,
+    result: LiveInferenceResult,
+    *,
+    patch_size: int = 8,
+    stride: int = 8,
+    batch_size: int = 2,
+    progress_callback=None,
+) -> tuple[np.ndarray, float, int]:
+    if result.model_input is None or result.model_brain_mask is None:
+        raise ValueError("The live prediction does not contain its model input.")
+    score_drop, baseline_score, window_count = compute_occlusion_sensitivity(
+        classifier.model,
+        result.model_input.to(classifier.device),
+        result.model_brain_mask.to(classifier.device),
+        patch_size=patch_size,
+        stride=stride,
+        batch_size=batch_size,
+        progress_callback=progress_callback,
+    )
+    expanded = torch.nn.functional.interpolate(
+        score_drop[None, None],
+        size=result.brain_mask.shape,
+        mode="trilinear",
+        align_corners=False,
+    )[0, 0]
+    native_mask = torch.as_tensor(
+        result.brain_mask,
+        dtype=torch.bool,
+        device=expanded.device,
+    )
+    expanded *= native_mask.to(dtype=expanded.dtype)
+    return expanded.cpu().numpy(), baseline_score, window_count
+
+
+def estimate_mc_dropout_for_result(
+    classifier: DemoClassifier,
+    result: LiveInferenceResult,
+    *,
+    samples: int = 50,
+) -> np.ndarray:
+    if result.model_input is None:
+        raise ValueError("The live prediction does not contain its model input.")
+    return monte_carlo_dropout_scores(
+        classifier.model,
+        result.model_input.to(classifier.device),
+        samples=samples,
     )
 
 
@@ -302,7 +432,7 @@ def infer_with_gradcam(
         )
     native_cam = upsample_gradcam(cam, tuple(mri.volume.shape), mri.brain_mask)
     roi_attributions = (
-        summarize_roi_attribution(native_cam, segmentation)
+        summarize_roi_attribution(native_cam, segmentation, mri.brain_mask)
         if segmentation is not None
         else ()
     )
@@ -319,6 +449,8 @@ def infer_with_gradcam(
         gradcam=native_cam,
         feature_map_shape=feature_map_shape,
         segmentation=segmentation,
+        model_input=volume.detach().cpu(),
+        model_brain_mask=model_mask.detach().cpu(),
     )
 
 
@@ -326,12 +458,17 @@ def create_gradcam_figure(
     result: LiveInferenceResult,
     outline_structures: tuple[str, ...] = ("Hippocampus", "Amygdala"),
     slice_target: str | None = None,
+    attribution_map: np.ndarray | None = None,
+    method_name: str = "Grad-CAM",
+    signed_map: bool = False,
 ):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
 
     image = result.display_volume
-    heatmap = result.gradcam
+    heatmap = result.gradcam if attribution_map is None else attribution_map
+    if heatmap.shape != image.shape or not np.all(np.isfinite(heatmap)):
+        raise ValueError("Attribution map must be finite and aligned with the MRI.")
     slice_indices = (
         structure_centered_slices(result.segmentation, slice_target)
         if result.segmentation is not None and slice_target is not None
@@ -358,13 +495,26 @@ def create_gradcam_figure(
         "Lateral ventricles": "#00ffff",
         "Hippocampus": "#00ff66",
         "Amygdala": "#ff66ff",
+        "Entorhinal cortex": "#ffff00",
     }
     for index, (axis, (plane, anatomy, attribution)) in enumerate(
         zip(axes, views, strict=True)
     ):
         axis.imshow(anatomy, cmap="gray", origin="lower", vmin=0, vmax=1)
-        overlay = np.ma.masked_where(attribution < 0.15, attribution)
-        axis.imshow(overlay, cmap="jet", alpha=0.45, origin="lower", vmin=0, vmax=1)
+        if signed_map:
+            limit = max(float(np.max(np.abs(attribution))), 1e-6)
+            overlay = np.ma.masked_where(np.abs(attribution) < limit * 0.05, attribution)
+            axis.imshow(
+                overlay,
+                cmap="coolwarm",
+                alpha=0.55,
+                origin="lower",
+                vmin=-limit,
+                vmax=limit,
+            )
+        else:
+            overlay = np.ma.masked_where(attribution < 0.15, attribution)
+            axis.imshow(overlay, cmap="jet", alpha=0.45, origin="lower", vmin=0, vmax=1)
         if segmentation_views is not None:
             segmentation_plane = segmentation_views[index]
             for structure in outline_structures:
@@ -387,7 +537,7 @@ def create_gradcam_figure(
         )
         axis.axis("off")
     figure.suptitle(
-        f"3D Grad-CAM ({result.model_result.gradcam_layer}) | "
+        f"{method_name} | "
         f"Predicted class: {predicted_class} | "
         f"Raw score: {result.model_result.score_cdr_gt_0:.3f} | "
         f"Threshold: {result.model_result.threshold:.3f}",
@@ -395,12 +545,22 @@ def create_gradcam_figure(
     )
     figure.subplots_adjust(top=0.82, bottom=0.29, wspace=0.04)
     figure.colorbar(
-        plt.cm.ScalarMappable(norm=plt.Normalize(0, 1), cmap="jet"),
+        plt.cm.ScalarMappable(
+            norm=plt.Normalize(
+                -max(float(np.max(np.abs(heatmap))), 1e-6) if signed_map else 0,
+                max(float(np.max(np.abs(heatmap))), 1e-6) if signed_map else 1,
+            ),
+            cmap="coolwarm" if signed_map else "jet",
+        ),
         ax=axes,
         orientation="horizontal",
         fraction=0.045,
         pad=0.1,
-        label="Normalized Grad-CAM saliency",
+        label=(
+            "Raw sigmoid score drop (baseline − occluded)"
+            if signed_map
+            else f"Normalized {method_name} saliency"
+        ),
     )
     if result.segmentation is not None:
         handles = [
@@ -425,8 +585,13 @@ def create_gradcam_figure(
     figure.text(
         0.5,
         0.025,
-        "Regional outlines provide anatomical context only; Grad-CAM is "
-        "exploratory saliency, not clinical localization.",
+        (
+            "Positive values indicate a lower raw score after occlusion; "
+            "regional outlines are anatomical context only."
+            if signed_map
+            else "Regional outlines provide anatomical context only; saliency "
+            "is exploratory, not clinical localization."
+        ),
         ha="center",
         fontsize=9,
     )
