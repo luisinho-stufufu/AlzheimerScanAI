@@ -4,6 +4,22 @@ Registra aquí cada cambio relevante, idealmente con fecha, objetivo, archivos
 afectados y validación realizada. Para cambios grandes, crea un archivo propio
 con una descripción detallada.
 
+## 2026-12-10 — Presentación de diez minutos
+
+- Se creó `presentacion/build_10min_deck.py` para generar un PPTX de nueve
+  diapositivas en inglés, un gráfico comparativo Validation/Test y una copia
+  PDF. `presentacion/Guion_10min.md` contiene notas en español y tiempos para
+  una exposición aproximada de 9:40.
+- El contenido usa las métricas ya publicadas en el informe 004 y los dos
+  ejemplos Grad-CAM `layer3` de Validation; no se ejecutó ningún experimento ni
+  se afirman métricas nuevas. No se envió material a Claude ni a otro servicio.
+- PPTX, PDF y gráfico generado se excluyen de Git porque incluyen figuras
+  derivadas de MRI; el script y la documentación permanecen disponibles para
+  regenerar localmente.
+- Validación: conversión a PDF con LibreOffice, comprobación de nueve páginas,
+  inspección visual de las nueve diapositivas, comprobación del texto extraído
+  y revisión visual de los valores del gráfico.
+
 ## 2026-11-22 — Preferencia visual por layer3
 
 - Se registró la preferencia del usuario por Grad-CAM de `layer3` para la

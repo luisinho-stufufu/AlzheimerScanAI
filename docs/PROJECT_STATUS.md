@@ -186,6 +186,13 @@ de ejecutar los experimentos.
   `jc36bwuc` estaba activo; comprobar el estado remoto antes de reanudar el Sweep.
   Seguimiento en
   `docs/experiments/003_sweep_execution_2026-11-19.md`.
+- El 2026-12-10 se preparó una presentación de nueve diapositivas (9:40) en
+  `presentacion/AlzheimerScanAI_10min.pptx`, su PDF y el guion cronometrado
+  `presentacion/Guion_10min.md`. El PPTX/PDF se generaron localmente a partir
+  del informe 004 y los ejemplos Grad-CAM ya existentes; no se ejecutó un
+  experimento ni se añadieron métricas. La exportación generó nueve páginas y
+  se revisaron visualmente. El texto visible de diapositivas y gráficos está
+  en inglés; las notas de exposición están en español.
 
 ## Decisiones vigentes
 
@@ -209,6 +216,9 @@ de ejecutar los experimentos.
   esa misma partición maximizando Youden J (sensibilidad/especificidad con peso
   simétrico). Una vez congelados, Test se ejecuta una sola vez y no modifica
   ninguna decisión.
+- Los gráficos y el texto visible de presentaciones se redactan en inglés;
+  presentaciones con imágenes MRI derivadas se generan y conservan localmente,
+  sin enviarlas a Claude ni a otros servicios externos.
 
 ## Pendiente
 
@@ -219,6 +229,10 @@ de ejecutar los experimentos.
   es requisito para repetir la evaluación final ya registrada.
 - Evaluación externa, intervalos de incertidumbre y robustez en cohortes más
   grandes son extensiones de investigación, no requisitos para la demo de clase.
+- Antes de exponer la demo en vivo, montar la unidad externa de datos y volver
+  a generar los enlaces locales de `demo/subjects`; comprobar Ollama,
+  `qwen2.5:3b` y Streamlit. La presentación incluye un flujo alternativo con
+  carga manual y ejemplos guardados de Validation si Test no está disponible.
 - `src/chatbot_app.py` incluye ejemplos guardados de Validation y un flujo de
   inferencia 3D en vivo. Este permite escoger un volumen del Test preparado en
   `demo/subjects/subject_001`, etc., o subir un T1 junto con una máscara
