@@ -13,6 +13,7 @@ from src.models.live_inference import (
     load_uploaded_segmentation,
     preprocess_mri_for_model,
     summarize_roi_attribution,
+    structure_centered_slices,
     uploaded_image_suffix,
 )
 
@@ -131,6 +132,22 @@ class LiveInferenceTests(unittest.TestCase):
         hippocampus = next(item for item in summary if item.structure == "Hippocampus")
         self.assertEqual(hippocampus.voxel_count, 32)
         self.assertAlmostEqual(hippocampus.mean_normalized_gradcam, 0.3)
+
+    def test_structure_centered_slices_locate_amygdala_and_missing_labels(self) -> None:
+        segmentation = np.zeros((8, 8, 8), dtype=np.int16)
+        segmentation[2:4, 1:4, 4:6] = 18
+
+        slices = structure_centered_slices(segmentation, "Amygdala")
+        self.assertEqual(slices, (2, 1, 4))
+        for axis, index in enumerate(slices):
+            self.assertTrue(
+                np.isin(np.take(segmentation, index, axis=axis), (18, 54)).any()
+            )
+        self.assertIsNone(
+            structure_centered_slices(np.zeros_like(segmentation), "Amygdala")
+        )
+        with self.assertRaisesRegex(ValueError, "Unsupported anatomical structure"):
+            structure_centered_slices(segmentation, "Cerebellum")
 
 
 if __name__ == "__main__":

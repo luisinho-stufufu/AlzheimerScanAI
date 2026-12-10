@@ -31,6 +31,21 @@ con una descripción detallada.
 - Actualizado `docs/PROJECT_STATUS.md` con el estado del disco, los enlaces y
   el servidor local.
 
+## 2026-12-10 — Centrado de cortes en estructuras aseg
+
+- Se investigó por qué no aparecía la amígdala: los IDs FreeSurfer 18/54 sí
+  existen (2,701 voxels en Test #1), pero los cortes centrales de cerebro
+  tenían cero voxels de amígdala en los tres planos.
+- La UI ahora permite centrar cada plano en el corte con mayor sección de una
+  estructura seleccionada; amígdala es la selección predeterminada si está
+  entre los contornos activos. Si esa etiqueta no existe, la UI informa que
+  usará cortes centrales.
+- Se aclaró que hipocampo y amígdala son referencias anatómicas para contexto,
+  no regiones demostradas por Grad-CAM como relevantes o afectadas.
+- Validación: seis tests focalizados, compilación Python, AppTest de la vista
+  Live 3D y render local de Test #1 inspeccionado en axial/coronal/sagital;
+  endpoint Streamlit saludable. No se calcularon métricas.
+
 ## 2026-11-22 — Preferencia visual por layer3
 
 - Se registró la preferencia del usuario por Grad-CAM de `layer3` para la

@@ -199,6 +199,12 @@ de ejecutar los experimentos.
   Streamlit se inició en `http://127.0.0.1:8501` para inspeccionar la
   segmentación; los enlaces apuntan a la unidad externa y dejarán de funcionar
   si se desmonta.
+- Al comprobar la vista, se confirmó que los labels FreeSurfer de amígdala
+  (18/54) sí están presentes, pero los tres cortes centrales originales no
+  cruzaban esa estructura. La demo ahora deja centrar los cortes en la
+  sección mayor de amígdala, hipocampo o ventrículos, y el valor por defecto
+  es amígdala cuando está seleccionada. Se renderizó el sujeto Test #1, se
+  vieron contornos de amígdala en los tres planos y pasó un smoke test de UI.
 
 ## Decisiones vigentes
 
@@ -225,6 +231,10 @@ de ejecutar los experimentos.
 - Los gráficos y el texto visible de presentaciones se redactan en inglés;
   presentaciones con imágenes MRI derivadas se generan y conservan localmente,
   sin enviarlas a Claude ni a otros servicios externos.
+- Hipocampo y amígdala se ofrecen como referencias anatómicas familiares para
+  inspección exploratoria, no porque el Grad-CAM haya demostrado que el modelo
+  las use o que estén afectadas. Para enseñar una región pequeña, la vista
+  selecciona cortes que sí atraviesan su segmentación `aseg`.
 
 ## Pendiente
 

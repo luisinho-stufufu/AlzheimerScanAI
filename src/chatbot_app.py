@@ -31,6 +31,7 @@ from src.models.live_inference import (
     load_test_mri_paths as find_test_mri_paths,
     load_uploaded_mri_pair,
     load_uploaded_segmentation,
+    structure_centered_slices,
 )
 
 
@@ -381,9 +382,46 @@ def render_live_mri_demo() -> None:
                 key="live_segmentation_outlines",
             )
         )
+        slice_options = ("Brain center", *outline_structures)
+        default_target = (
+            "Amygdala"
+            if "Amygdala" in outline_structures
+            else outline_structures[0]
+            if outline_structures
+            else "Brain center"
+        )
+        slice_target = st.selectbox(
+            "Center slices on",
+            slice_options,
+            index=slice_options.index(default_target),
+            key="live_segmentation_slice_target",
+        )
+        slice_target_structure = (
+            None if slice_target == "Brain center" else slice_target
+        )
+        if slice_target_structure is not None:
+            target_slices = structure_centered_slices(
+                prediction.segmentation, slice_target_structure
+            )
+            if target_slices is None:
+                st.warning(
+                    f"No {slice_target_structure.lower()} labels were found; "
+                    "showing central brain slices instead."
+                )
+                slice_target_structure = None
+            else:
+                st.caption(
+                    f"Each view is centered on the slice with the largest "
+                    f"{slice_target_structure.lower()} cross-section."
+                )
     else:
         outline_structures = ()
-    figure = create_gradcam_figure(prediction, outline_structures)
+        slice_target_structure = None
+    figure = create_gradcam_figure(
+        prediction,
+        outline_structures,
+        slice_target=slice_target_structure,
+    )
     st.pyplot(figure, width="stretch")
     import matplotlib.pyplot as plt
 

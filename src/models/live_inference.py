@@ -233,6 +233,24 @@ def summarize_roi_attribution(
     )
 
 
+def structure_centered_slices(
+    segmentation: np.ndarray,
+    structure: str,
+) -> tuple[int, int, int] | None:
+    if segmentation.ndim != 3 or not np.issubdtype(segmentation.dtype, np.integer):
+        raise ValueError("Anatomical segmentation must be a 3D integer label volume.")
+    label_ids = DISPLAY_REGION_LABELS.get(structure)
+    if label_ids is None:
+        raise ValueError(f"Unsupported anatomical structure: {structure}")
+    region = np.isin(segmentation, label_ids)
+    if not region.any():
+        return None
+    return tuple(
+        int(region.sum(axis=tuple(other for other in range(3) if other != axis)).argmax())
+        for axis in range(3)
+    )
+
+
 def preprocess_mri_for_model(
     mri: MRIVolume,
     preprocessing: PreprocessingConfig,
@@ -307,13 +325,19 @@ def infer_with_gradcam(
 def create_gradcam_figure(
     result: LiveInferenceResult,
     outline_structures: tuple[str, ...] = ("Hippocampus", "Amygdala"),
+    slice_target: str | None = None,
 ):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
 
     image = result.display_volume
     heatmap = result.gradcam
-    x_index, y_index, z_index = central_brain_slices(result.brain_mask)
+    slice_indices = (
+        structure_centered_slices(result.segmentation, slice_target)
+        if result.segmentation is not None and slice_target is not None
+        else None
+    )
+    x_index, y_index, z_index = slice_indices or central_brain_slices(result.brain_mask)
     views = (
         ("Axial", image[:, :, z_index].T, heatmap[:, :, z_index].T),
         ("Coronal", image[:, y_index, :].T, heatmap[:, y_index, :].T),
@@ -356,7 +380,11 @@ def create_gradcam_figure(
                         linewidths=0.8,
                         origin="lower",
                     )
-        axis.set_title(plane)
+        axis.set_title(
+            f"{plane} · {slice_target}"
+            if slice_indices is not None and slice_target is not None
+            else plane
+        )
         axis.axis("off")
     figure.suptitle(
         f"3D Grad-CAM ({result.model_result.gradcam_layer}) | "
