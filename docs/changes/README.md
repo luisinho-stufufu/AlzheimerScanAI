@@ -4,6 +4,15 @@ Registra aquí cada cambio relevante, idealmente con fecha, objetivo, archivos
 afectados y validación realizada. Para cambios grandes, crea un archivo propio
 con una descripción detallada.
 
+## 2026-12-10 — Reinicio de Streamlit por objetos ROI obsoletos
+
+- El error `ROIAttribution.cam_mass_fraction` venía de un proceso Streamlit
+  antiguo que conservaba clases Python previas en memoria, no de la definición
+  actual de `ROIAttribution`.
+- Se reinició el servidor local y AppTest reprodujo inferencia en vivo: la
+  tabla regional se renderizó con las seis columnas esperadas, sin excepciones.
+  El endpoint de salud respondió `ok`; no se calcularon métricas.
+
 ## 2026-12-10 — ViT3D experimental y RAG extractivo local
 
 - Se añadió `ViT3D`, un MONAI ViT 3D pequeño inicializado desde cero (patches

@@ -236,6 +236,11 @@ de ejecutar los experimentos.
   preguntas sin respuesta directa. Tests verifican que la abstención muestre
   solo los extractos recuperados y que una pregunta sin fuente no llame a
   Ollama.
+- Se corrigió el error aparente de `ROIAttribution.cam_mass_fraction` en la
+  app en vivo: el código fuente ya definía el campo, pero el proceso Streamlit
+  llevaba más de dos horas y conservaba clases Python antiguas en memoria. Se
+  reinició el servidor, se volvió a ejecutar inferencia en vivo y la tabla ROI
+  se renderizó con sus seis columnas; el endpoint local respondió `ok`.
 
 ## Decisiones vigentes
 
